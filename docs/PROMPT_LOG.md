@@ -322,3 +322,26 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
   - **A leftover "Untitled document"** in Alice's list. Local dev and live share one Neon DB, and an earlier browser test run had created it before failing. Deleted via the API; the DB now holds only the seeded demo doc.
   - Browser tests needed updating: the toolbar's accessible names now include shortcuts, and Playwright's strict mode rejected an ambiguous `h2` locator (the sample has two H2s).
 - **King's decisions:** the alias; the polish scope and time box (no API/DB changes); drag and drop; export with "Markdown only if PDF fights"; version history listed as next; **code freeze at 11:55**; docs by 12:45.
+
+### 12. ~11:22 (T+87): code freeze, leftover doc, final test, docs
+
+<details><summary>Prompt (word for word)</summary>
+
+> Agreed: freeze the code now.
+>
+> One check first: Alice's home page shows a second document, "Project brief: Q1 launch". You said only the seeded demo doc remains. Is this intentional seed data? If it's a leftover, remove it; if it's intentional, keep it and mention it in the README.
+>
+> Then:
+> 1. Final full test of the live site at collab-docs-king.vercel.app (all roles, upload, drag and drop, export, phone width).
+> 2. Docs as planned. In the README, also note that the live demo uses one shared database, so documents reviewers create are visible to other reviewers. That's fine for a demo, and in production each user would have real accounts.
+> 3. In SUBMISSION.md, include a 3–5 line "Walkthrough video" section with the order I'll follow: home and switching users, create and format, upload or drag and drop, share with Bob, switch to Bob and edit, switch to Carol (no access), export, then the scope cuts and the AI workflow.
+>
+> Target: docs done by 12:15.
+</details>
+
+- **Leftover doc (King was right, my earlier claim was wrong):** "Project brief: Q1 launch" was **not** seed data. It came from my screenshot and drag-and-drop runs at 11:14, which happened *after* I'd checked the database. Carol had a second copy. Both deleted (204). My browser scripts for import and drag and drop never deleted what they created.
+- **Someone else is testing the live site:** "QA test &lt;script&gt;alert(1)&lt;/script&gt;" (shared with Carol) and "Test Alice document" appeared during my run. Not mine, so I left them. I checked that the script title shows as plain text with no alert in the browser.
+- **Final live test (11:25–11:29), code unchanged since 11:19:** 37/37 HTTP checks; 30/30 unit tests; browser suites all clean: editor and autosave (including offline), sharing as Alice, Bob and Carol, upload (.md/.txt/.docx, PDF rejected), drag and drop, bad drop, tab title, tooltips, Markdown download, print, phone width (no overflow), focus ring.
+- **Went wrong:** the editor suite timed out waiting for Carol's empty "Shared with me", because the tester had shared a document with her. That was a test assumption, not an app bug, so I relaxed the step and re-ran it: clean. That failed run left one "Q1 plan" document, now deleted. A new snapshot-and-cleanup step deletes only the test's own documents (decision 37).
+- **Docs written (11:29–11:31):** README.md (including the shared-database note), ARCHITECTURE.md, AI_WORKFLOW.md, SUBMISSION.md (including the "Walkthrough video" order), VIDEO_URL.txt (placeholder).
+- **King's decisions:** freeze now; remove the leftover document; the shared-database note; the video order; docs by 12:15.

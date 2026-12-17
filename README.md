@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Collab Docs
 
-## Getting Started
+A lightweight collaborative document editor, inspired by Google Docs. You can create, format, rename and share documents. Text files can be imported as documents, and any document can be exported.
 
-First, run the development server:
+- **Live:** https://collab-docs-king.vercel.app
+- **Repo:** https://github.com/rolecksking/collab-docs
+- More detail: [ARCHITECTURE.md](ARCHITECTURE.md) · [AI_WORKFLOW.md](AI_WORKFLOW.md) · [SUBMISSION.md](SUBMISSION.md) · [decision log](docs/DECISIONS.md) · [prompt log](docs/PROMPT_LOG.md)
+
+![Editor](docs/screenshots/2-editor-owner-share-panel.png)
+
+## Demo users (mocked sign-in)
+
+There is no real login. Three seeded users exist, and you pick one with the **"Signed in as"** switcher in the top-right corner. The choice is stored in a cookie, and the server checks it on every request.
+
+| User | Email | Seeded data |
+|------|-------|-------------|
+| Alice | alice@example.com | Owns "Welcome (shared with Bob)" |
+| Bob | bob@example.com | Has the Welcome document in "Shared with me" |
+| Carol | carol@example.com | Has no access to the Welcome document |
+
+### How to test sharing (2 minutes)
+
+1. As **Alice**, open "Welcome (shared with Bob)". You'll see the Share panel and "People with access: Bob · can edit".
+2. Switch to **Bob**. On the home page the document is under **Shared with me**, labelled "Owned by Alice". Open it and edit the text or title. The page says "Shared with you · can edit", and there is no Share panel or Delete button.
+3. Switch to **Carol** while the document is open. The page reloads and shows **"No access"**, because the server refuses the request.
+4. Switch back to Alice and share the document with Carol, or remove Bob, then switch users again to see the change.
+
+> **The live demo uses one shared database.** Documents that reviewers create, and their sharing changes, are visible to everyone else who uses the demo. That's fine for a demo. In production each person would have a real account and see only their own documents and the ones shared with them.
+
+## Features
+
+- **Documents:** create, rename (inline title), edit, delete (owner only), reopen. Lists are ordered newest first, with owner and "Edited 5 min ago".
+- **Rich text (Tiptap):** bold, italic, underline, H1, H2, bulleted and numbered lists. The toolbar shows which formats are active, and tooltips show the shortcuts (Ctrl+B and so on).
+- **Autosave:** saves 1 second after you stop typing. The status reads "Saving… / Saved / Couldn't save, retrying…". If saving fails, it retries with back-off and never drops edits silently, and it warns you before you leave the page with unsaved changes.
+- **Sharing:** the owner grants or removes access for another user. Shared users can edit the content and title; only the owner can share, unshare or delete. **Every read and write is checked on the server.** The home page separates "My documents" from "Shared with me".
+- **Import:** upload button, drop zone, or drop a file anywhere on the home page. Each file becomes a new document.
+- **Export:** Markdown (.md download) or PDF (through the browser's print dialog, which prints only the page).
+- **Validation:** empty or over-long titles, wrong file types, empty, binary or oversized files, missing access, and unknown documents all get a clear message.
+
+## Supported uploads
+
+| Type | Kept | Not kept |
+|------|------|----------|
+| `.txt` | Paragraphs (separated by blank lines) and line breaks | — |
+| `.md` / `.markdown` | Headings (H3 and below become H2), bold, italic, strikethrough, inline code, links, bulleted and numbered lists, quotes, code blocks | Images, tables, raw HTML |
+| `.docx` | Headings, bold, italic, underline, links, bulleted and numbered lists (including nested ones), quotes | Images, table layout (rows become text lines), fonts, colours, comments |
+
+The limit is **1 MB per file**. Other types are rejected with a message. The title comes from the first level-1 heading, or from the file name if there isn't one. Sample files are in [`samples/`](samples).
+
+## Run it locally
+
+Requirements: Node 20.9 or later, and a Postgres database (Neon was used here).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+# Put DATABASE_URL in .env.local, or run `vercel env pull .env.local` in a linked project
+node --env-file=.env.local scripts/setup-db.mjs   # creates the tables and seeds Alice, Bob, Carol and the Welcome doc (safe to re-run)
+npm run dev                                       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Secrets live only in environment variables (`.env.local` is git-ignored). Note that `vercel env pull` connects you to the **same** database as the live site.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test                                                 # 30 unit tests (Vitest)
+bash scripts/smoke.sh http://localhost:3000              # 37 HTTP checks against a running app
+bash scripts/smoke.sh https://collab-docs-king.vercel.app
+```
 
-## Learn More
+- **Unit tests:** access rules for each role and action; autosave (debounce, retry, stop on 4xx, edits made during a save); .txt/.md import and validation; .docx import, including a real .docx fixture; Markdown export, including a round trip through the importer.
+- **Smoke test:** every role × action on a real document, the full lifecycle (create → share → shared user edits → unshare → blocked → delete), and the upload validation. It cleans up after itself.
 
-To learn more about Next.js, take a look at the following resources:
+Browser checks (Playwright) were also run against the live site after each deploy; see [AI_WORKFLOW.md](AI_WORKFLOW.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/            pages (home, /docs/[id]) and API routes (/api/documents, /shares, /import, /session)
+src/components/     editor, toolbar, share panel, export menu, user switcher
+src/lib/            access rules, data access, validation, autosave, import (.txt/.md/.docx), export
+db/schema.sql       tables: users, documents, shares
+scripts/            setup-db.mjs (schema + seed), smoke.sh (HTTP checks)
+docs/               decision log, prompt log, screenshots
+```
 
-## Deploy on Vercel
+## Out of scope (deliberately)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Real-time collaboration.** Two people editing the same document at once: the last save wins.
+- **Real authentication.** The user switcher is a mock, and the cookie can be changed by anyone.
+- **Comments.**
+- **Version history.**
+- View-only sharing (every shared user can edit), images in documents, tables.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## What I'd build next
+
+1. **Version history:** save a snapshot on each save (or every few minutes), list versions, preview one, and restore it.
+2. **Real auth** (magic link or OAuth), with per-user data on the live site instead of one shared demo database.
+3. **Edit conflicts:** check `updated_at` on save and warn "someone else changed this". Later, real-time editing with Yjs.
+4. **Roles:** "can view" in addition to "can edit", and sharing by email.
+5. **CI:** run the unit tests, the smoke test and the browser checks on every pull request against a preview deployment.
