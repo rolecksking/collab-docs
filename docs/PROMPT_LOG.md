@@ -243,3 +243,82 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **Tested (live):** 37/37 API checks; browser import of the .docx (title from H1, H2, bold, italic, **underline**, both lists); the .md/.txt, sharing and editor regressions pass; 24/24 unit tests; production build passes.
 - **Went wrong:** the live screenshot showed the **Share button overflowing the panel** (the dropdown wouldn't shrink). Fixed with `min-w-0`, checked by measuring the button's position against the panel.
 - **Not kept from .docx:** images, table layout (rows become text lines), fonts and colours.
+
+### 11. ~10:58 (T+63): alias, UI polish, drag and drop, export, code freeze plan
+
+<details><summary>Prompt (word for word)</summary>
+
+> Good work. Decisions:
+>
+> 1. Yes to the alias: collab-docs-king.vercel.app (or closest available).
+>    Use it everywhere in the docs.
+>
+> 2. UI polish pass (time-box: 35 minutes). No changes to the API or the
+>    database, and nothing that risks working flows.
+>
+>    Make it look like a real product, not raw:
+>    - Header: app name with a small logo mark, user switcher on the right
+>      with an avatar circle (initial + colour per user).
+>    - Home: documents as cards in a grid (doc icon, title, "Edited 5 min
+>      ago", owner or "Shared with Bob"), with hover lift and click to
+>      open. Section headers with counts.
+>    - Editor: centered white page (max ~800px) with a soft shadow on a
+>      light grey background, comfortable line height, clear H1/H2 sizes.
+>      Title as a large inline field. Save status as a subtle chip.
+>    - Toolbar: sticky, grouped with dividers, tooltips showing shortcuts
+>      (Ctrl+B etc.), active buttons highlighted.
+>    - Share panel: clean card with avatars for "People with access".
+>    - Modern font (Inter), one accent colour, consistent rounded corners
+>      and spacing, subtle transitions only.
+>    - Visible focus states; works at phone width.
+>    - Document name in the browser tab title; a simple favicon.
+>
+>    Drag and drop import:
+>    - A drop zone on the home page: "Drop a .txt, .md or .docx file
+>      here, or click to upload" with a file icon. It highlights when a
+>      file is dragged over it.
+>    - Also accept a file dropped anywhere on the home page.
+>    - Same validation and friendly errors as the upload button, an
+>      "Importing…" state, then open the new document.
+>
+>    Re-run all tests and browser checks, deploy, then send me a
+>    screenshot of the home page and the editor.
+>
+> 3. Stretch: an "Export" menu on the editor with:
+>    - "Markdown (.md)": downloads the current doc as Markdown (headings,
+>      bold, italic, lists preserved), with a unit test.
+>    - "PDF": uses the browser's print dialog with a print stylesheet that
+>      hides the toolbar, header and share panel, so only the document
+>      page prints.
+>    Time-box: 25 minutes total. If PDF fights you, ship Markdown only and
+>    note it. Version history goes in the README under "What I'd build
+>    next".
+>
+> 4. Code freeze at 11:55 (timer ~120 left). Then a final full test of the
+>    live site, then docs:
+>    - README.md: setup and run, live link, demo users and how to test
+>      sharing, supported upload files, what's out of scope.
+>    - ARCHITECTURE.md: what I prioritised and why.
+>    - AI_WORKFLOW.md: short, answering the brief's 4 questions, linking
+>      to PROMPT_LOG.md.
+>    - SUBMISSION.md: listing exactly what's included, plus what works,
+>      what's incomplete, and what I'd build next with 2–4 more hours.
+>    - VIDEO_URL.txt (placeholder for my Loom link).
+>    - A few screenshots in docs/screenshots/.
+>    Docs done by 12:45.
+>
+> Keep the prompt and decision logs updated.
+</details>
+
+- **Did (11:03–11:18; polish and export done well inside the 35 + 25 minute boxes):**
+  - Alias: `vercel alias set` alone returned **302** (deployment protection, and it wouldn't follow new deploys), so I added it as a **project domain**. https://collab-docs-king.vercel.app returns 200.
+  - Polish (UI only, no API or DB changes): Inter; logo mark and SVG favicon; avatars (A rose, B sky, C amber); card grid with hover lift and count badges; centred 800 px page on grey; sticky grouped toolbar with shortcut tooltips; status chip; share card with avatars; a `focus-ring` utility; tab title = document name.
+  - Drag and drop: a click-or-drop zone plus whole-page drop, through the same `importDoc` path (same validation, "Importing…", then open).
+  - Export: Markdown via a pure `docToMarkdown` (4 tests, including a round trip through the importer); PDF via the print dialog plus a print stylesheet. **PDF did not fight back**, so both shipped.
+- **Tested (live, collab-docs-king):** 37/37 API checks; 30/30 unit tests; all browser suites (editor, sharing, upload) plus a new polish suite: drop highlight, dropped file imported, bad drop rejected, tab title, tooltip, .md download content, print media hides header/toolbar/share, no horizontal scroll at 390 px, visible keyboard focus.
+- **Went wrong:**
+  - **Horizontal scroll at phone width**, caused by an invisible tooltip on the last toolbar button. Found by measuring element bounds; tooltips are now hidden below `sm`.
+  - The live screenshot showed **imported docs repeating their title as the first H1**. The importer now drops the opening H1 when it became the title (export adds it back). Unit-tested.
+  - **A leftover "Untitled document"** in Alice's list. Local dev and live share one Neon DB, and an earlier browser test run had created it before failing. Deleted via the API; the DB now holds only the seeded demo doc.
+  - Browser tests needed updating: the toolbar's accessible names now include shortcuts, and Playwright's strict mode rejected an ambiguous `h2` locator (the sample has two H2s).
+- **King's decisions:** the alias; the polish scope and time box (no API/DB changes); drag and drop; export with "Markdown only if PDF fights"; version history listed as next; **code freeze at 11:55**; docs by 12:45.
