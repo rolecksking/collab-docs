@@ -163,3 +163,35 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
   - `RouteContext` type not found. Fixed by running `next typegen` (Next 16 generates route types).
   - Lint flagged `window.location.href`. Changed to reload the current page, which also shows "no access" immediately after switching user.
 - **Decision (Claude, from the Next 16 docs):** client-rendered pages calling the API, because server components that read cookies need Suspense boundaries under Cache Components. See DECISIONS #12.
+
+### 7. ~10:27 (T+32): editor step approved with additions
+
+> Approved, go ahead with 60–120. A few additions while you build it:
+>
+> - Autosave: debounce about 1 second, and show clear states: "Saving…", "Saved", "Couldn't save, retrying". Never lose typing silently.
+> - Home page lists: show the owner's name on shared docs ("Owned by Alice"), plus last-edited time, sorted newest first.
+> - Empty states: friendly text when "My documents" or "Shared with me" is empty.
+> - Editor toolbar: highlight active buttons (e.g. Bold is lit when the cursor is in bold text).
+> - Keep the demo document seeded so reviewers always have something shared to test.
+>
+> Since we're ahead: if we finish the sharing UI and upload early, the one stretch item I'd consider is .docx import (it's the example in the brief). Not before the core is done and deployed.
+>
+> Keep the logs updated.
+
+- **Did:**
+  - `lib/autosave.ts` with 4 fake-timer unit tests (debounce; edits during a save kept; retry with backoff; stop on 4xx but keep the patch).
+  - Home page: "My documents" and "Shared with me", with "Owned by Alice", "Edited 9 minutes ago", newest first, and empty states.
+  - Editor: Tiptap toolbar (B/I/U, H1/H2, bullet/numbered lists) with lit active buttons; inline title rename with empty-title validation; autosave states; a warning before leaving with unsaved changes; "Owner" or "Shared with you · can edit · owned by Alice" label; Delete for the owner only; "No access" and "not found" pages.
+- **Tested (local and live):**
+  - A Playwright browser run:
+    - create, format, autosave; reload, and formatting survives (H1, bold, list, underline);
+    - **offline mid-edit**: "Couldn't save, retrying…", then back online and "Saved", with the offline text still there after reload;
+    - empty-title message; newest first;
+    - Bob sees "Owned by Alice", the "can edit" label and no Delete;
+    - Carol gets "No access", and her empty states show.
+  - 23/23 API smoke checks live; 8/8 unit tests; production build passes.
+- **Went wrong:**
+  - The Next dev overlay showed "1 Issue": `useParams()` outside `<Suspense>` blocks prerender in Next 16. Fixed with a server page wrapping a client loader in Suspense (DECISIONS #18).
+  - While moving that file, my `git mv` failed (the file was untracked) and a follow-on command overwrote the page. I rewrote the two components from the original code and re-ran all tests.
+  - The first "empty states" check counted before the list loaded (a test timing bug, not an app bug). Added a wait.
+- **King's decisions:** the autosave behaviour and states, list details, empty states, active toolbar buttons, keeping the demo doc, and .docx as the only stretch item, after core plus deploy (why: King: "it's the example in the brief").
