@@ -141,3 +141,25 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **Result:** live at 10:12 (T+17): https://collab-docs-rust-alpha.vercel.app returns 200 with the hello-world page.
 - **Went wrong:** the 15-minute checkpoint slipped by about 2 minutes, because the clock had started 11 minutes before the go-ahead reached me.
 - **King's decisions:** shared users can edit the content and title; only the owner can share, unshare or delete (why: ask King). AI_WORKFLOW.md stays short and answers the brief's 4 questions.
+
+### 5. ~10:20 (T+25): Neon connected, public repo approved
+
+> Neon connected, yes create the public repo
+
+- **Did:** pulled the Neon database settings into `.env.local` (git-ignored; only variable names were printed); confirmed `DATABASE_URL` exists in Production; created the public repo `rolecksking/collab-docs` and pushed.
+- **King's decisions:** connected Neon via Vercel Storage; approved a public repo (why: ask King; King's SUBMISSION summary includes a repo link).
+
+### 6. 10:22–10:26 (T+27–31): data model, API, access checks, user switcher (no new prompt; continuing the approved plan)
+
+- **Did:**
+  - Wrote `db/schema.sql` (users, documents with Tiptap JSON content, shares) and `scripts/setup-db.mjs`, which seeds Alice, Bob and Carol plus a demo doc owned by Alice and shared with Bob. Ran it twice to prove it's safe to re-run.
+  - Wrote `src/lib/access.ts`, pure rules (owner: read/write/share/delete; shared user: read/write; stranger: nothing), with 4 unit tests.
+  - Wrote the data layer: every single-document function goes through `authorize()`.
+  - Wrote the API routes for session, documents and shares, with Zod validation and friendly errors.
+  - Wrote `scripts/smoke.sh`: 23 HTTP checks covering every role and action, validation, and the full share lifecycle.
+  - Added the header switcher with a "Demo users" badge.
+- **Tested:** 4/4 unit tests; 23/23 smoke checks locally **and on the live URL**; tsc and lint clean.
+- **Went wrong:**
+  - `RouteContext` type not found. Fixed by running `next typegen` (Next 16 generates route types).
+  - Lint flagged `window.location.href`. Changed to reload the current page, which also shows "no access" immediately after switching user.
+- **Decision (Claude, from the Next 16 docs):** client-rendered pages calling the API, because server components that read cookies need Suspense boundaries under Cache Components. See DECISIONS #12.
