@@ -495,3 +495,34 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **5. Database clean-up:** deleted "PROFILE", "RSQ8_Script", "Alice document 2", "Alice document" (Alice) and an "Untitled document" (Bob). The Welcome document had been edited at 11:56 (one empty paragraph added at the end), so I restored the exact seed content. It's shared with Bob only.
 - **6. Final live run (12:08–12:11):** 35/35 unit tests; 37/37 HTTP checks; browser suites all pass: stale content, card menu, sharing (including partial failure), editor and autosave (including offline), upload, drag and drop, export, print, phone width, the "New document" button and the Style dropdown. The test documents were deleted afterwards; only the seed remains. Screenshots retaken. **Code frozen for good at 12:11.**
 - **King's decisions:** the order; treat stale content as data loss; the time boxes and drop rules; in-app delete dialog; Share reuses the panel; PDF import wording; database clean-up before recording.
+
+### 15. ~12:15 (T+140): Google Drive submission package
+
+<details><summary>Prompt (word for word)</summary>
+
+> Prepare the Google Drive submission package. No code changes; the code stays frozen.
+>
+> Create a folder outside the repo: C:\Users\user\projects\ajaia-submission\ containing:
+>
+> 1. collab-docs-source.zip: the full source code from the current main branch (use `git archive` so only committed files are included). Confirm it does NOT contain .env, .env.local, node_modules, .next, or any secrets.
+> 2. README.md
+> 3. ARCHITECTURE.md
+> 4. AI_WORKFLOW.md
+> 5. SUBMISSION.md
+> 6. PROMPT_LOG.md and DECISIONS.md (from docs/)
+> 7. screenshots/: all images from docs/screenshots/
+> 8. samples/: the sample .txt/.md/.docx files reviewers can upload
+> 9. VIDEO_URL.txt: placeholder text "LOOM_LINK_HERE"; I'll add the real link after recording.
+>
+> Then:
+> - Check SUBMISSION.md lists exactly these files, plus: live URL (https://collab-docs-king.vercel.app), repo URL, demo users (Alice, Bob, Carol) and how to test sharing, what's working, what's incomplete, and what I'd build next with 2–4 more hours.
+> - Add a line to SUBMISSION.md: "Google Drive folder: DRIVE_LINK_HERE" (I'll fill it in).
+> - Scan every file in the folder for secrets (API keys, DATABASE_URL, tokens). Report what you checked.
+> - Commit and push any doc updates to the repo.
+> - Tell me the folder path and list its contents with file sizes.
+</details>
+
+- **Did:** SUBMISSION.md now has a Links section (live, repo, "Google Drive folder: DRIVE_LINK_HERE", video); a "What's included" table that matches the Drive folder exactly, with each file's repo location; and a "Demo users and how to test sharing" section. VIDEO_URL.txt set to `LOOM_LINK_HERE`. Built `C:\Users\user\projects\ajaia-submission\` from `git archive` and copies of the committed docs, then scanned it for secrets (see King's report).
+- **Note:** the repo's branch is `master`, not `main`. The zip is the archive of `master` at the commit that includes this entry.
+- **No code changes.**
+- **King's decisions:** the package contents and layout; placeholders for the Drive and Loom links.

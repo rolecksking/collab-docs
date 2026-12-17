@@ -3,27 +3,44 @@
 ## Summary
 
 - A lightweight Google-Docs-style editor: rich text with autosave, owner/editor sharing checked on the server, .txt/.md/.docx import, and Markdown/PDF export.
-- **Live:** https://collab-docs-king.vercel.app (demo users Alice, Bob and Carol; switch with "Signed in as")
-- **Repo:** https://github.com/rolecksking/collab-docs
+- **Live:** https://collab-docs-king.vercel.app (demo users Alice, Bob and Carol; switch with "Signed in as") · **Repo:** https://github.com/rolecksking/collab-docs
 - **Decision 1:** every read and write goes through one server-side `authorize()` with unit-tested rules. The UI never decides access.
 - **Decision 2:** mocked sign-in (3 seeded users) instead of real auth, to spend the time on the editor, sharing and tests.
 
-## What's included
+## Links
 
-| Item | Where |
-|------|-------|
-| Source code | The repo above (also in the Drive folder) |
-| README (setup and run, demo users, how to test sharing, uploads, out of scope, what's next) | [README.md](README.md) |
-| Architecture note | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| AI workflow note | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| Prompt log (every prompt, word for word) | [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md) |
-| Decision log (35 decisions, options and reasons) | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| This file | SUBMISSION.md |
-| Live URL | https://collab-docs-king.vercel.app |
-| Walkthrough video link | [VIDEO_URL.txt](VIDEO_URL.txt) |
-| Screenshots (6) | [docs/screenshots/](docs/screenshots) |
-| Sample upload files (.md, .txt, .docx) | [samples/](samples) |
-| Tests | `src/lib/*.test.ts` (35 unit tests), `scripts/smoke.sh` (37 HTTP checks) |
+- **Live URL:** https://collab-docs-king.vercel.app
+- **Repo:** https://github.com/rolecksking/collab-docs (branch `master`)
+- **Google Drive folder:** DRIVE_LINK_HERE
+- **Walkthrough video:** see `VIDEO_URL.txt`
+
+## What's included (Google Drive folder)
+
+| File | What it is | In the repo at |
+|------|------------|----------------|
+| `collab-docs-source.zip` | Full source code (`git archive` of `master`: committed files only, no secrets, no `node_modules`) | — |
+| `README.md` | Setup and run, demo users, how to test sharing, supported uploads, deliberately left out, what's next | `README.md` |
+| `ARCHITECTURE.md` | Architecture note: what I prioritised and why | `ARCHITECTURE.md` |
+| `AI_WORKFLOW.md` | AI workflow note: tools, where AI helped, what I changed or rejected, how I checked | `AI_WORKFLOW.md` |
+| `SUBMISSION.md` | This file | `SUBMISSION.md` |
+| `PROMPT_LOG.md` | Every prompt, word for word, with what was done and what went wrong | `docs/PROMPT_LOG.md` |
+| `DECISIONS.md` | Decision log (47 decisions: options considered and why) | `docs/DECISIONS.md` |
+| `screenshots/` | 6 screenshots of the live site (home, editor and share panel, shared user, no access, phone) | `docs/screenshots/` |
+| `samples/` | Files to try the upload with: `project-brief.md`, `meeting-notes.txt`, `quarterly-report.docx` | `samples/` |
+| `VIDEO_URL.txt` | Link to the walkthrough video | `VIDEO_URL.txt` |
+
+Tests are in the source: `src/lib/*.test.ts` (35 unit tests) and `scripts/smoke.sh` (37 HTTP checks).
+
+## Demo users and how to test sharing
+
+There's no real login. Pick a user with **"Signed in as"** in the top-right corner: **Alice** (alice@example.com), **Bob** (bob@example.com) or **Carol** (carol@example.com).
+
+1. As **Alice**, open "Welcome (shared with Bob)". The Share panel shows Bob with "can edit".
+2. Switch to **Bob**. The document is under "Shared with me". He can edit it but has no Share or Delete.
+3. Switch to **Carol**. She gets "No access" (refused by the server).
+4. As Alice, tick Carol (or several people) and click Share, then switch users again.
+
+The live demo uses one shared database, so documents created by reviewers are visible to other reviewers.
 
 ## Approach
 
