@@ -1,6 +1,6 @@
 import mammoth from "mammoth";
 import { parse, NodeType, type HTMLElement, type Node as HtmlNode } from "node-html-parser";
-import { ImportError } from "./import";
+import { ImportError, withoutTitleHeading } from "./import";
 import type { TiptapDoc } from "./validation";
 
 /**
@@ -123,5 +123,5 @@ export async function docxToDoc(filename: string, bytes: Uint8Array): Promise<{ 
   if (!hasText) throw new ImportError("That .docx file has no text in it.");
   const h1 = parse(html).querySelector("h1")?.text.trim();
   const title = (h1 || filename.replace(/\.[^.]+$/, "").trim() || "Imported document").slice(0, 200);
-  return { title, content };
+  return { title, content: withoutTitleHeading(content, title) };
 }

@@ -9,8 +9,7 @@ describe("docx import", () => {
     const { title, content } = await docxToDoc("quarterly-report.docx", bytes);
     expect(title).toBe("Quarterly report");
     expect(content.content!.map((n: { type: string }) => n.type)).toEqual([
-      "heading",
-      "paragraph",
+      "paragraph", // the H1 became the title, so it's not repeated in the body
       "heading",
       "bulletList",
       "heading",
@@ -18,7 +17,7 @@ describe("docx import", () => {
     ]);
     const json = JSON.stringify(content);
     for (const mark of ["bold", "italic", "underline"]) expect(json).toContain(`"type":"${mark}"`);
-    expect(content.content![3].content).toHaveLength(2);
+    expect(content.content![2].content).toHaveLength(2);
   });
 
   it("rejects a file that isn't a real .docx", async () => {

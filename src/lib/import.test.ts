@@ -64,6 +64,18 @@ Some **bold**, *italic* and \`code\` text with a [link](https://example.com).
   });
 });
 
+describe("title heading", () => {
+  it("drops the opening H1 when it became the title, keeping the rest", () => {
+    const { title, content } = importFile("x.md", enc("# Plan\n\nBody text\n\n# Another H1"));
+    expect(title).toBe("Plan");
+    expect(content.content!.map((n: { type: string }) => n.type)).toEqual(["paragraph", "heading"]);
+  });
+  it("keeps the H1 when the title came from the file name", () => {
+    const { content } = importFile("notes.md", enc("Intro\n\n# Section"));
+    expect(content.content!.map((n: { type: string }) => n.type)).toEqual(["paragraph", "heading"]);
+  });
+});
+
 describe("upload validation", () => {
   const err = (name: string, bytes: Uint8Array) => {
     try {

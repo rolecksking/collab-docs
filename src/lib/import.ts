@@ -160,7 +160,18 @@ export function titleFor(filename: string, kind: "text" | "markdown", text: stri
   return (base || "Imported document").slice(0, 200);
 }
 
+/** If the doc opens with an H1 that became the title, drop it so the title isn't shown twice. Export adds it back. */
+export function withoutTitleHeading(doc: TiptapDoc, title: string): TiptapDoc {
+  const [first, ...rest] = (doc.content ?? []) as Node[];
+  const text = (n: Node): string => (n.text ?? "") + (n.content ?? []).map(text).join("");
+  if (first?.type === "heading" && first.attrs?.level === 1 && text(first).replace(/[*_`]/g, "").trim() === title) {
+    return { ...doc, content: rest.length ? rest : [para()] };
+  }
+  return doc;
+}
+
 export function importFile(filename: string, bytes: Uint8Array): { title: string; content: TiptapDoc } {
   const { kind, text } = readUpload(filename, bytes);
-  return { title: titleFor(filename, kind, text), content: kind === "markdown" ? markdownToDoc(text) : textToDoc(text) };
+  const title = titleFor(filename, kind, text);
+  return { title, content: kind === "markdown" ? withoutTitleHeading(markdownToDoc(text), title) : textToDoc(text) };
 }
