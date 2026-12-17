@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
@@ -28,6 +28,14 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
   const router = useRouter();
   const [title, setTitle] = useState(doc.title);
   const [titleError, setTitleError] = useState("");
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  // Long titles wrap. CSS field-sizing grows the box; this is the fallback for browsers without it.
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el || CSS.supports("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
   const [status, setStatus] = useState<SaveStatus>({ state: "idle" });
 
   const saver = useMemo(
@@ -137,14 +145,22 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
       <div className={`mx-auto mt-6 grid max-w-6xl gap-6 px-3 sm:px-6 ${isOwner ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}>
         {/* The page */}
         <article className="print-page mx-auto w-full max-w-[800px] rounded-lg border border-slate-200 bg-white px-5 py-8 shadow-[0_1px_3px_rgba(15,23,42,0.06),0_8px_24px_rgba(15,23,42,0.06)] sm:px-14 sm:py-12">
-          <input
+          <textarea
+            ref={titleRef}
             aria-label="Document title"
+            rows={1}
             value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
+            onChange={(e) => onTitleChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault(); // titles are one line; Enter moves to the text
+                editor?.commands.focus("start");
+              }
+            }}
             onBlur={() => saver.flush()}
             maxLength={220}
             placeholder="Untitled document"
-            className={`w-full rounded-md bg-transparent text-3xl font-bold tracking-tight text-slate-900 transition placeholder:text-slate-300 focus:outline-none focus-visible:ring-2 sm:text-4xl ${
+            className={`block w-full resize-none overflow-hidden break-words [field-sizing:content] rounded-md bg-transparent text-3xl font-bold tracking-tight text-slate-900 transition placeholder:text-slate-300 focus:outline-none focus-visible:ring-2 sm:text-4xl ${
               titleError ? "ring-2 ring-red-300" : "focus-visible:ring-indigo-200"
             }`}
           />

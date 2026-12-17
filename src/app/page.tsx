@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createOnce } from "@/lib/once";
 import { api, timeAgo } from "@/lib/client";
 import { ACCEPT, MAX_UPLOAD_BYTES, SUPPORTED, SUPPORTED_LABEL } from "@/lib/upload-rules";
 import type { DocSummary } from "@/lib/documents";
@@ -19,18 +20,41 @@ export default function Home() {
   const fileInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
 
+  // Gates so a double click (or drop) starts only one create/import.
+  const [createGate] = useState(createOnce);
+  const [importGate] = useState(createOnce);
+
   useEffect(() => {
+    // Next keeps this page mounted but hidden (React <Activity>) after we navigate to a
+    // document; this effect re-runs each time the page is shown, and its cleanup runs when
+    // it is hidden. Reset the buttons there so "Creating…" never sticks, and refresh lists.
+    let live = true;
+    const resetButtons = () => {
+      createGate.reset();
+      importGate.reset();
+      setCreating(false);
+      setImporting(false);
+    };
+    const onPageShow = (e: PageTransitionEvent) => e.persisted && resetButtons(); // browser back/forward cache
+    window.addEventListener("pageshow", onPageShow);
     api<Lists>("/api/documents")
-      .then(setLists)
-      .catch((e) => setError(e.message));
-  }, []);
+      .then((l) => live && setLists(l))
+      .catch((e) => live && setError(e.message));
+    return () => {
+      live = false;
+      window.removeEventListener("pageshow", onPageShow);
+      resetButtons();
+    };
+  }, [createGate, importGate]);
 
   async function createDoc() {
-    setCreating(true);
     setError("");
     try {
-      const { id } = await api<{ id: string }>("/api/documents", { method: "POST", body: { title: "Untitled document" } });
-      router.push(`/docs/${id}`);
+      await createGate.run(async () => {
+        setCreating(true);
+        const { id } = await api<{ id: string }>("/api/documents", { method: "POST", body: { title: "Untitled document" } });
+        router.push(`/docs/${id}`);
+      });
     } catch (e) {
       setError((e as Error).message);
       setCreating(false);
@@ -38,7 +62,7 @@ export default function Home() {
   }
 
   async function importDoc(file: File | undefined) {
-    if (!file || importing) return;
+    if (!file || importGate.busy) return;
     setError("");
     // Quick client-side checks; the server re-validates everything.
     if (!SUPPORTED.some((ext) => file.name.toLowerCase().endsWith(ext))) {
@@ -49,14 +73,16 @@ export default function Home() {
       setError("That file is too large. The limit is 1 MB.");
       return;
     }
-    setImporting(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/import", { method: "POST", body });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error?.message ?? `Upload failed (${res.status}).`);
-      router.push(`/docs/${data.id}`);
+      await importGate.run(async () => {
+        setImporting(true);
+        const body = new FormData();
+        body.append("file", file);
+        const res = await fetch("/api/import", { method: "POST", body });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error?.message ?? `Upload failed (${res.status}).`);
+        router.push(`/docs/${data.id}`);
+      });
     } catch (e) {
       setError(e instanceof TypeError ? "Can't reach the server. Check your connection." : (e as Error).message);
       setImporting(false);
