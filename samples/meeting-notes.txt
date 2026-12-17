@@ -1,0 +1,10 @@
+Meeting notes: Monday stand-up
+
+Attendees: Alice, Bob, Carol
+Location: Room 3
+
+Decisions:
+Ship the editor to the pilot team this week.
+Carol owns the import feature.
+
+Next meeting: Thursday.

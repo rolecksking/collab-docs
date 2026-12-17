@@ -38,4 +38,20 @@ check "alice blocked again"  403 "$(as alice "$B/api/documents/$ID" | code)"
 check "carol deletes"        204 "$(as carol -X DELETE "$B/api/documents/$ID" | code)"
 check "gone after delete"    404 "$(as carol "$B/api/documents/$ID" | code)"
 
+echo "Upload (.txt / .md)"
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+up() { as "$1" "$B/api/session" >/dev/null; curl -s -b "$T/$1" -w '\n%{http_code}' -X POST "$B/api/import" -F "file=@$2"; }
+R=$(up bob "$DIR/samples/project-brief.md"); MD=$(echo "$R" | head -n1 | grep -o '[0-9a-f-]\{36\}')
+check "import .md"           201 "$(echo "$R" | code)"
+check ".md title from H1"    1   "$(echo "$R" | head -n1 | grep -c 'Project brief: Q1 launch')"
+check ".md keeps bold+lists" 1   "$(as bob "$B/api/documents/$MD" | head -n1 | grep -c '"bold".*"bulletList".*"orderedList"')"
+R=$(up bob "$DIR/samples/meeting-notes.txt"); TX=$(echo "$R" | head -n1 | grep -o '[0-9a-f-]\{36\}')
+check "import .txt"          201 "$(echo "$R" | code)"
+check "imported doc owned by bob" 403 "$(as alice "$B/api/documents/$TX" | code)"
+printf '%%PDF-1.4' > "$T/report.pdf"; : > "$T/empty.txt"; head -c 1000001 /dev/zero | tr '\0' 'a' > "$T/big.txt"
+check "reject .pdf"          400 "$(up bob "$T/report.pdf" | code)"
+check "reject empty"         400 "$(up bob "$T/empty.txt" | code)"
+check "reject >1MB"          400 "$(up bob "$T/big.txt" | code)"
+as bob -X DELETE "$B/api/documents/$MD" >/dev/null; as bob -X DELETE "$B/api/documents/$TX" >/dev/null
+
 rm -rf "$T"; echo "$pass passed, $failn failed"; [ $failn -eq 0 ]

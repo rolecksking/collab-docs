@@ -195,3 +195,25 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
   - While moving that file, my `git mv` failed (the file was untracked) and a follow-on command overwrote the page. I rewrote the two components from the original code and re-ran all tests.
   - The first "empty states" check counted before the list loaded (a test timing bug, not an app bug). Added a wait.
 - **King's decisions:** the autosave behaviour and states, list details, empty states, active toolbar buttons, keeping the demo doc, and .docx as the only stretch item, after core plus deploy (why: King: "it's the example in the brief").
+
+### 8. ~10:37 (T+42): sharing step approved with additions
+
+> Approved, go ahead with sharing (120–150). Additions:
+>
+> - Share panel: if a document is already shared with everyone available, say so instead of showing an empty picker. Don't allow sharing with yourself or sharing twice.
+> - After sharing or unsharing, show a short confirmation ("Shared with Bob" / "Bob no longer has access").
+> - On the home page, show a small "Shared with Bob" hint on owned docs that are shared.
+>
+> Then go straight to file upload (.txt/.md → new document). With the time we've gained, add .docx import after that if it's quick (e.g. mammoth), but only once .txt/.md is done, tested and deployed.
+>
+> Keep the logs updated.
+
+- **Did:**
+  - Owner-only Share panel beside the editor: a picker that excludes the owner and existing shares; the message "Shared with everyone available…" when nobody is left; a people-with-access list with Remove; "✓ Shared with Bob" and "Bob no longer has access" confirmations.
+  - The server now **rejects** sharing twice and unsharing a non-member (previously a silent success), with new smoke checks.
+  - The home list shows "Shared with Bob, Carol" on owned docs.
+  - Added a "Start writing…" placeholder and a note for shared users: "Only the owner can change sharing or delete."
+- **Tested (live):** 26/26 API checks; the browser sharing flow (share with Bob, then Carol, then the all-shared message; home hint; Bob sees no share panel and edits; Alice sees Bob's edit; remove Carol, then Carol gets "No access"); the editor regression run passed.
+- **Went wrong:** my first edit left a no-op `{false && …}` fragment in DocEditor. Caught on review and removed before commit.
+- **Ready at 10:43 (T+48)**, against the plan's T+150.
+- **King's decisions:** the all-shared message, no self or duplicate shares, confirmations, the home hint; go straight to upload; .docx (mammoth) only after .txt/.md is done, tested and deployed.
