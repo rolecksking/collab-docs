@@ -48,7 +48,8 @@ Content is stored as **Tiptap JSON**, not HTML, so formatting survives round tri
 
 ## Editing and saving
 
-- Tiptap with StarterKit (bold, italic, underline, H1/H2, lists). The toolbar's active state comes from `useEditorState`.
+- Tiptap with StarterKit. Toolbar: a Style dropdown (Normal / H1 / H2), bold, italic, underline and lists. The active state comes from `useEditorState`.
+- **Next 16 keeps the previous page mounted but hidden** (React `<Activity>`) after you navigate away. Component state survives, and effects re-run when the page is shown again. The home page therefore resets its "New document" and import buttons in that effect. Both actions go through a run-once gate ([`once.ts`](src/lib/once.ts), unit-tested), so a double click can't create two documents. QA caught this as a stuck "Creating…" button.
 - [`src/lib/autosave.ts`](src/lib/autosave.ts) is a small, framework-free module with unit tests:
   - 1 s debounce;
   - edits made during a save are kept and saved next;
@@ -73,7 +74,7 @@ Content is stored as **Tiptap JSON**, not HTML, so formatting survives round tri
 
 | Layer | What | Where |
 |-------|------|-------|
-| Unit (30) | Access rules, autosave, .txt/.md/.docx import and validation, Markdown export | `src/lib/*.test.ts`, `npm test` |
+| Unit (33) | Access rules, the run-once create gate, autosave, .txt/.md/.docx import and validation, Markdown export | `src/lib/*.test.ts`, `npm test` |
 | HTTP (37) | Every role × action, share lifecycle, upload validation, against local or live | `scripts/smoke.sh` |
 | Browser | Editor, autosave offline/online, sharing as each user, import, drag and drop, export, print, phone width, keyboard focus | Playwright scripts run against the live site (not committed) |
 

@@ -30,7 +30,7 @@ There is no real login. Three seeded users exist, and you pick one with the **"S
 ## Features
 
 - **Documents:** create, rename (inline title), edit, delete (owner only), reopen. Lists are ordered newest first, with owner and "Edited 5 min ago".
-- **Rich text (Tiptap):** bold, italic, underline, H1, H2, bulleted and numbered lists. The toolbar shows which formats are active, and tooltips show the shortcuts (Ctrl+B and so on).
+- **Rich text (Tiptap):** a **Style** dropdown (Normal text / Heading 1 / Heading 2) that shows the current style, plus bold, italic, underline, bulleted and numbered lists. Active formats are highlighted, and tooltips show the shortcuts (Ctrl+B; Ctrl+Alt+0/1/2 for styles). Long titles wrap onto several lines.
 - **Autosave:** saves 1 second after you stop typing. The status reads "Saving… / Saved / Couldn't save, retrying…". If saving fails, it retries with back-off and never drops edits silently, and it warns you before you leave the page with unsaved changes.
 - **Sharing:** the owner grants or removes access for another user. Shared users can edit the content and title; only the owner can share, unshare or delete. **Every read and write is checked on the server.** The home page separates "My documents" from "Shared with me".
 - **Import:** upload button, drop zone, or drop a file anywhere on the home page. Each file becomes a new document.
@@ -63,12 +63,12 @@ Secrets live only in environment variables (`.env.local` is git-ignored). Note t
 ## Tests
 
 ```bash
-npm test                                                 # 30 unit tests (Vitest)
+npm test                                                 # 33 unit tests (Vitest)
 bash scripts/smoke.sh http://localhost:3000              # 37 HTTP checks against a running app
 bash scripts/smoke.sh https://collab-docs-king.vercel.app
 ```
 
-- **Unit tests:** access rules for each role and action; autosave (debounce, retry, stop on 4xx, edits made during a save); .txt/.md import and validation; .docx import, including a real .docx fixture; Markdown export, including a round trip through the importer.
+- **Unit tests:** access rules for each role and action; the "New document" gate (a double click creates exactly one document, and the button resets when you return home); autosave (debounce, retry, stop on 4xx, edits made during a save); .txt/.md import and validation; .docx import, including a real .docx fixture; Markdown export, including a round trip through the importer.
 - **Smoke test:** every role × action on a real document, the full lifecycle (create → share → shared user edits → unshare → blocked → delete), and the upload validation. It cleans up after itself.
 
 Browser checks (Playwright) were also run against the live site after each deploy; see [AI_WORKFLOW.md](AI_WORKFLOW.md).
@@ -90,7 +90,17 @@ docs/               decision log, prompt log, screenshots
 - **Real authentication.** The user switcher is a mock, and the cookie can be changed by anyone.
 - **Comments.**
 - **Version history.**
-- View-only sharing (every shared user can edit), images in documents, tables.
+- View-only sharing (every shared user can edit), tables.
+
+### Deliberately left out
+
+| Left out | Why |
+|----------|-----|
+| Font family and size controls | Headings cover the brief's "text size variation". |
+| Title styling | A fixed, clear title style is a design choice. |
+| Paragraph alignment | Lower priority than core editing and sharing. |
+| Sharing with several people at once | One at a time works for small teams. |
+| Image upload | Documents are text-only in this version. |
 
 ## What I'd build next
 
@@ -99,3 +109,4 @@ docs/               decision log, prompt log, screenshots
 3. **Edit conflicts:** check `updated_at` on save and warn "someone else changed this". Later, real-time editing with Yjs.
 4. **Roles:** "can view" in addition to "can edit", and sharing by email.
 5. **CI:** run the unit tests, the smoke test and the browser checks on every pull request against a preview deployment.
+6. **The items left out above:** font family and size, title styling, paragraph alignment, sharing with several people at once, and image upload.

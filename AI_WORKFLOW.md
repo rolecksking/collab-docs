@@ -22,12 +22,14 @@ The working rules I gave at the start: small steps; run, test and show each one 
 
 - **Sharing twice silently "succeeded" → changed.** In the AI's first sharing API, sharing twice and removing a non-member both returned success. I ruled out sharing with yourself and sharing twice. Both now return a clear error, and the smoke test checks them.
 - **The "clean database" claim was wrong.** The AI reported that only the seeded demo document remained. I spotted a second document on Alice's home page. It was a leftover from a browser test run, and two more were found and removed with it. The final test run now snapshots the database first and deletes only the documents it created.
+- **QA found a bug the automated checks missed.** My testing and a second reviewer's pass showed that "+ New document" stayed on "Creating…" after returning home. The AI's code only reset it on error, and Next 16 keeps the page's state when you come back. The reviewer had also seen a stray duplicate document. The fix: a run-once gate with unit tests, a reset whenever the page is shown, and a browser test that fails on the old code and passes on the new.
+- **UX changes from my review:** a Style dropdown instead of H1/H2 buttons, and wrapping long titles. I also told the AI what not to add (font controls, alignment, multi-person sharing, images) and to record why in the README.
 - **I set the guardrails up front rather than accepting defaults:**
   - access checked on the server for every read and write, not just hidden in the UI;
   - explicit autosave states ("Saving… / Saved / Couldn't save, retrying") and never losing typing silently;
   - shared users can edit, but only the owner can share or delete.
 - **Scope held back:** .docx was allowed only after .txt/.md was finished, tested and deployed. The extras (polish, drag and drop, export) each got a time box and a fallback ("Markdown only if PDF fights").
-- **Code freeze moved earlier:** at the AI's suggestion, I froze the code at 11:25 instead of 11:55 to leave more time for testing and docs.
+- **Code freeze moved earlier:** at the AI's suggestion, I froze the code at 11:25 instead of 11:55. I reopened it once for the four QA fixes, which ended in a final freeze at 11:44.
 
 The AI also rejected some of its own first ideas after checking the facts. For example, it dropped mammoth's Markdown output because that API is deprecated and loses underline. These cases are logged in the decision log.
 
@@ -48,5 +50,7 @@ The AI also rejected some of its own first ideas after checking the facts. For e
   - the Markdown download content is correct;
   - print shows only the page;
   - there is no sideways scrolling at phone width, and keyboard focus is visible;
-  - a title containing `<script>` shows as plain text.
+  - a title containing `<script>` shows as plain text;
+  - a double click on "New document" creates exactly one document, and the button resets after both in-app and browser Back;
+  - the Style dropdown and its shortcuts work, and long titles wrap without clipping.
 - **Screenshots I reviewed** caught problems the tests didn't: an imported document showed its title twice, and the leftover test documents. Both were fixed.

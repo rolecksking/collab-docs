@@ -23,14 +23,14 @@
 | Walkthrough video link | [VIDEO_URL.txt](VIDEO_URL.txt) |
 | Screenshots (6) | [docs/screenshots/](docs/screenshots) |
 | Sample upload files (.md, .txt, .docx) | [samples/](samples) |
-| Tests | `src/lib/*.test.ts` (30 unit tests), `scripts/smoke.sh` (37 HTTP checks) |
+| Tests | `src/lib/*.test.ts` (33 unit tests), `scripts/smoke.sh` (37 HTTP checks) |
 
 ## Approach
 
 1. Deploy a "hello world" first, then build in thin steps: data model and access → editor and autosave → sharing → upload → .docx. Each step was tested, deployed and reviewed before the next.
 2. Business rules (access, autosave, import, export) are written as pure functions so they can be unit-tested. The API routes stay thin.
 3. Extras were added only once the core was live, each with a time box: UI polish, drag and drop, export.
-4. Code freeze at 11:25, then a full test of the live site, then the docs.
+4. Code freeze at 11:25, a full live test, and docs. Then one round of QA fixes from my testing and a second reviewer's pass (a stuck "Creating…" button that could cause a double create, a Style dropdown, wrapping titles, a database clean-up). Final code freeze at 11:44.
 
 ## How I used AI
 
@@ -38,7 +38,8 @@ Claude Code built the app under my rules and decisions; I used Claude (chat) for
 
 ## What works (tested on the live site)
 
-- Create, rename, edit, delete and reopen documents. Formatting: bold, italic, underline, H1, H2, bulleted and numbered lists.
+- Create, rename, edit, delete and reopen documents. Formatting: a Style dropdown (Normal text / Heading 1 / Heading 2), bold, italic, underline, bulleted and numbered lists. Long titles wrap.
+- "New document" runs exactly once per click, even on a double click, and resets when you return home.
 - Autosave with visible status, retry when offline, and a warning before leaving with unsaved changes.
 - Sharing:
   - the owner grants or removes access;
@@ -47,13 +48,14 @@ Claude Code built the app under my rules and decisions; I used Claude (chat) for
   - "My documents" and "Shared with me" are separate lists.
 - Import .txt, .md and .docx (button, drop zone or drop anywhere on the page). Bad, empty, binary and oversized files get clear errors.
 - Export to Markdown and to PDF (print dialog).
-- Results: 30/30 unit tests, 37/37 HTTP checks, and browser checks for every role, import, export, print, phone width and keyboard focus.
+- Results: 33/33 unit tests, 37/37 HTTP checks, and browser checks for every role, import, export, print, phone width and keyboard focus.
 
 ## What's incomplete
 
 - **Sign-in is mocked.** Anyone can pick any user, and the live demo uses one shared database, so reviewers see each other's documents.
 - **No real-time collaboration.** Concurrent edits: the last save wins.
 - No comments, no version history, no view-only role.
+- Deliberately left out (reasons in the README): font family and size, title styling, paragraph alignment, sharing with several people at once, image upload.
 - Import drops images and tables; headings below H2 become H2.
 - The Playwright browser checks were run from a scratch folder and **aren't committed to the repo**.
 
@@ -70,6 +72,7 @@ Claude Code built the app under my rules and decisions; I used Claude (chat) for
 2. **Conflict warning:** send `updated_at` with each save, and on a mismatch show "This document changed elsewhere, reload or overwrite". About 45 min.
 3. **Real auth** (magic link) and per-user data. About 1–1.5 h.
 4. **"Can view" role,** and **CI** that runs the unit tests, smoke test and browser checks on every pull request.
+5. Then the deliberately left-out items: paragraph alignment, sharing with several people at once, image upload, and font controls.
 
 ## Walkthrough video (order)
 

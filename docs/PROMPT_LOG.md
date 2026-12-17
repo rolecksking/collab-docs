@@ -345,3 +345,61 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **Went wrong:** the editor suite timed out waiting for Carol's empty "Shared with me", because the tester had shared a document with her. That was a test assumption, not an app bug, so I relaxed the step and re-ran it: clean. That failed run left one "Q1 plan" document, now deleted. A new snapshot-and-cleanup step deletes only the test's own documents (decision 37).
 - **Docs written (11:29–11:31):** README.md (including the shared-database note), ARCHITECTURE.md, AI_WORKFLOW.md, SUBMISSION.md (including the "Walkthrough video" order), VIDEO_URL.txt (placeholder).
 - **King's decisions:** freeze now; remove the leftover document; the shared-database note; the video order; docs by 12:15.
+
+### 13. ~11:35 (T+100): QA findings, fix 1–4, then freeze
+
+<details><summary>Prompt (word for word)</summary>
+
+> QA findings from my testing and a second reviewer's pass on the live site.
+> Fix only items 1–4, then freeze the code and start the docs.
+>
+> 1. BUG (must fix): after leaving the editor and returning home, the
+>    "+ New document" button stays greyed out showing "Creating…". The
+>    state never resets. A reviewer also saw a stray extra "Untitled
+>    document" appear after a single click on New document, which is
+>    probably the same cause (double create). Fix so:
+>    - the button resets whenever the home page is shown;
+>    - a double click can't create two documents;
+>    - creation runs exactly once.
+>    Add a test for this.
+>
+> 2. UX: replace the H1/H2 buttons with a "Style" dropdown:
+>    Normal text / Heading 1 / Heading 2, showing the current style.
+>    Keep the keyboard shortcuts.
+>
+> 3. Long titles are clipped in the editor title field. Let them wrap
+>    onto multiple lines. Small CSS fix only.
+>
+> 4. Clean up the live database: delete the test leftovers
+>    ("QA test <script>alert(1)</script>" and any stray
+>    "Untitled document"). Keep only the seeded demo data.
+>
+> Already passed (no action needed): XSS check (a title with a script
+> tag renders as plain text), autosave, formatting surviving reload,
+> sharing, the shared-user view (no Share or Delete), the no-access
+> page, and both exports.
+>
+> Do NOT add: font family or size controls, title styling, paragraph
+> alignment, sharing with several people at once, image upload. In the
+> README, list these under "Deliberately left out" with a one-line reason
+> each:
+> - Font family/size: headings cover the brief's "text size variation".
+> - Title styling: a fixed, clear title style is a design choice.
+> - Paragraph alignment: lower priority than core editing and sharing.
+> - Multi-person sharing: one at a time works for small teams.
+> - Image upload: text-only documents in this version.
+> Also put them under "What I'd build next", alongside version history.
+>
+> Re-run all tests and browser checks, deploy, then start the docs.
+> Fixes done by 11:55.
+</details>
+
+- **Did (11:36–11:44):**
+  1. **Root cause** (found in the Next 16 docs): with `cacheComponents`, the home page stays mounted but hidden (React `<Activity>`) when you open a document, so its state survives. `creating` was only reset on error, so it stuck on "Creating…". `disabled` also only takes effect after a re-render, so a fast double click could send two requests. **Fix:** a run-once gate (`lib/once.ts`) for create and import, reset whenever the page is hidden or shown (plus the browser back/forward cache). **Tests:** 3 unit tests, and a browser test: double click → exactly 1 doc; button back to "+ New document" and enabled after the in-app back link *and* browser Back; second create works. **I ran the browser test against the old code: it failed** ("Creating…", disabled), so it catches the bug.
+  2. Style dropdown (native select) replaces H1/H2 and shows the current style; Ctrl+Alt+0/1/2 still work (browser-tested).
+  3. The title is a growing `<textarea>`. "CSS only" wasn't possible because an `<input>` can't wrap; I kept the change small (`field-sizing: content` plus a 5-line height fallback). Enter doesn't add a newline. A long title goes from 40 to 120 px tall with no clipping, and there's no overflow at phone width.
+  4. The live database is cleaned: deleted 6 "Untitled document", "QA test &lt;script&gt;…" and "Test Alice document". Only the seeded Welcome document is left, unchanged since the 09:23 seed and shared with Bob only.
+- **Tested (live, after deploy):** 33/33 unit tests; 37/37 HTTP checks; editor, sharing, upload, polish and the new fixes suite are all clean. Each run's own documents are deleted afterwards, and the database holds only the seed. Screenshots retaken with the new toolbar.
+- **Went wrong:** my first versions of the new browser test had bugs: a wrong browser history sequence, and ambiguous selectors, because Next keeps the hidden previous page in the DOM, so there are two title fields. I fixed the test, not the app. The run against the old code left one "Untitled document"; it was deleted in the clean-up.
+- **Code freeze: 11:44.**
+- **King's decisions:** fix only 1–4; the Style dropdown; wrapping titles; keep only the seed data; the list of things not to add, with reasons, in the README.
