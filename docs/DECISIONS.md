@@ -15,3 +15,7 @@ Decision · options considered · why. "King" means the decision was King's; the
 | 9 | Uploads: .txt and .md only, max 1 MB | Include .docx (King: stretch only) | Vercel's ~4.5 MB body limit; text files are small |
 | 10 | Concurrent edits: last write wins | Optimistic locking, real-time sync | Real-time collaboration is out of scope (King); documented |
 | 11 | Git author set to King's GitHub noreply email | The machine's placeholder email | In the practice run, Vercel blocked deploys from the placeholder email |
+| 12 | Pages are client components that call the API routes; only API routes read the user cookie | Server components reading cookies | Next 16 with Cache Components requires a Suspense boundary around any server component that reads cookies (per the bundled docs). The API-first approach is simpler and keeps all access checks in one layer |
+| 13 | Errors: 403 for "no access" (with a "ask the owner" message), 404 for missing docs, 400 for validation | 404 for everything (hides whether a doc exists) | 403 makes the sharing model visible to reviewers; hiding existence matters less with mocked users |
+| 14 | `scripts/smoke.sh`: 23 HTTP checks (every role × action, validation, full share lifecycle) runnable against local or live | Only unit tests | Unit tests cover the rules; the smoke test proves the routes actually use them, against the real database |
+| 15 | Switching user reloads the current page | Redirect home | Switching to Carol on Alice's doc immediately shows "no access", demonstrating the server-side check |
