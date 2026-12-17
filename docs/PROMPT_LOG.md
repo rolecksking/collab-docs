@@ -403,3 +403,95 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **Went wrong:** my first versions of the new browser test had bugs: a wrong browser history sequence, and ambiguous selectors, because Next keeps the hidden previous page in the DOM, so there are two title fields. I fixed the test, not the app. The run against the old code left one "Untitled document"; it was deleted in the clean-up.
 - **Code freeze: 11:44.**
 - **King's decisions:** fix only 1–4; the Style dropdown; wrapping titles; keep only the seed data; the list of things not to add, with reasons, in the README.
+
+### 14. ~11:55 (T+120): data-loss bug, card menu, multi-share, final clean-up
+
+<details><summary>Prompt (word for word)</summary>
+
+> Two more findings from manual testing, plus one small UX change. Work in this order:
+>
+> 1. CRITICAL BUG (fix first): stale document content.
+>    Steps: create or open a doc, type, wait for "Saved", go back home,
+>    then open the SAME doc again. The editor shows empty
+>    ("Start typing…"). Go back and open it a second time and the saved
+>    text appears.
+>    This is likely the same root cause as the "Creating…" bug: Next 16
+>    keeps the editor page alive/cached and shows stale state, or the
+>    editor initialises before fresh data loads.
+>    Risk: if the user types into the stale empty view, autosave could
+>    overwrite the real content. Treat it as a data-loss bug.
+>    Fix so that:
+>    - every time a document is opened, its content is fetched fresh
+>      from the server (no stale client or router cache for document
+>      data);
+>    - the editor shows a loading state and only mounts or sets content
+>      after the fresh data arrives, re-initialising when the document
+>      id changes or the page becomes visible again;
+>    - autosave is disabled until the real content has loaded, so it can
+>      never save stale or empty content over the document.
+>    Add a browser test for exactly these steps (type, Saved, back,
+>    reopen: content shows immediately on the first reopen), plus the
+>    browser Back button variant. Confirm the test fails on the old code.
+>    Deploy and log it in AI_WORKFLOW as another bug the automated checks
+>    missed and manual testing caught.
+>
+> 2. Dashboard card actions (only after 1 is deployed; time-box 20
+>    minutes, finish by 12:25):
+>    - Add a "⋯" menu on each document card: Rename, Share, Delete.
+>    - The owner sees all three. Shared users see Rename only (they can
+>      edit titles).
+>    - Rename: inline in the card or in a small in-app dialog.
+>    - Share: opens the document with the Share panel focused (reuse the
+>      existing panel; no second share UI).
+>    - Delete: an in-app confirmation dialog (NOT window.confirm), then
+>      the card disappears.
+>    - Clicking the card itself still opens the document; the menu must
+>      not trigger that.
+>    - Reuse the existing API routes and server checks. Add a browser
+>      test.
+>    If it isn't done and tested by 12:25, drop it and leave the code as
+>    it was.
+>
+> 3. Share with several people at once (time-box 10 minutes, after 2):
+>    - In the Share panel, replace the single dropdown with a checklist
+>      of everyone who doesn't have access yet, and one "Share" button.
+>    - Share with all ticked people in one action, and show one
+>      confirmation ("Shared with Bob and Carol").
+>    - Keep the server checks (owner only, no duplicates, not yourself).
+>      If anything fails partway, show which people succeeded and which
+>      didn't.
+>    - Update the browser test for sharing.
+>    If it isn't working and tested within 10 minutes, keep the current
+>    single-person picker.
+>
+> 4. README "Deliberately left out": add "PDF import: PDFs don't store
+>    document structure (paragraphs, headings), so imports come out
+>    messy, and scanned PDFs have no text. Next step: pdf.js text
+>    extraction with layout cleanup." Add it under "What I'd build next"
+>    too. If step 3 shipped, remove "sharing with several people at
+>    once" from the left-out list.
+>
+> 5. Clean up the live database before I record: delete my test
+>    documents ("Alice document", "Alice document 2", "RSQ8_Script") and
+>    anything else created during testing. Keep only the seeded demo
+>    data.
+>
+> 6. Final full test run on the live site, deploy, update the prompt log,
+>    decision log and docs, then freeze for good. Tell me as soon as it's
+>    ready so I can record by 12:30.
+</details>
+
+- **1. Data-loss bug (11:56–12:02, deployed 12:02):**
+  - **Cause:** Next keeps the document page alive and hidden. `DocLoader` kept its first copy, and the editor was rebuilt from it. I also found two more problems:
+    - the autosaver was reused after being disposed;
+    - `dispose()` cancelled the final save, so typing and leaving within 1 s lost edits.
+  - **Fix:** a fresh `no-store` fetch every time the page is shown, with a skeleton until it arrives; the old copy dropped when hidden; the editor keyed per load; the autosaver owned by the editor's effect; and `dispose()` sending pending edits. 2 new unit tests.
+  - **Browser test** (your steps, plus browser Back, browser Forward and leaving within 1 s): **failed all 5 checks on the old code**, including the server actually losing text, which confirms the data loss. It passes on the new code, locally and live.
+  - **Went wrong:** my first fix disposed the memoised autosaver on React's development double-mount, so no saves were sent at all. The new test caught it (it failed on the "fixed" code too). I moved the autosaver into the effect's lifecycle.
+- **2. Card menu (12:02–12:04, deployed 12:04, well inside the box):** a new `CardMenu` component that reuses the existing routes. 14 browser checks pass: the menu doesn't open the doc; owner sees Rename/Share/Delete and Bob sees Rename only; empty rename rejected; Share opens `#share` with the panel focused; the in-app delete dialog (no `window.confirm`), where Cancel keeps the card and Delete removes it (404 on the server); the card body still opens the doc; Bob's rename is saved; Bob's API delete returns 403.
+- **3. Multi-share (12:04–12:07, deployed 12:07, inside the 10 minutes):** the checklist calls the existing per-person route for each ticked person, so all server checks are unchanged. The button reads "Share with 2 people" and the result is one message, "Shared with Bob and Carol". The browser test also forces a partial failure (Carol shared elsewhere while the panel is open): "Shared with Bob. Couldn't share with Carol (Already shared with Carol)."
+  - **Went wrong:** the test's exact-text match missed the ✓ prefix (a test bug). The first partial-failure message had doubled punctuation; fixed.
+- **4.** README updated: PDF import added to "Deliberately left out" and "What I'd build next"; multi-person sharing removed from the left-out list (it shipped).
+- **5. Database clean-up:** deleted "PROFILE", "RSQ8_Script", "Alice document 2", "Alice document" (Alice) and an "Untitled document" (Bob). The Welcome document had been edited at 11:56 (one empty paragraph added at the end), so I restored the exact seed content. It's shared with Bob only.
+- **6. Final live run (12:08–12:11):** 35/35 unit tests; 37/37 HTTP checks; browser suites all pass: stale content, card menu, sharing (including partial failure), editor and autosave (including offline), upload, drag and drop, export, print, phone width, the "New document" button and the Style dropdown. The test documents were deleted afterwards; only the seed remains. Screenshots retaken. **Code frozen for good at 12:11.**
+- **King's decisions:** the order; treat stale content as data loss; the time boxes and drop rules; in-app delete dialog; Share reuses the panel; PDF import wording; database clean-up before recording.

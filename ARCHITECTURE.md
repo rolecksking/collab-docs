@@ -50,12 +50,18 @@ Content is stored as **Tiptap JSON**, not HTML, so formatting survives round tri
 
 - Tiptap with StarterKit. Toolbar: a Style dropdown (Normal / H1 / H2), bold, italic, underline and lists. The active state comes from `useEditorState`.
 - **Next 16 keeps the previous page mounted but hidden** (React `<Activity>`) after you navigate away. Component state survives, and effects re-run when the page is shown again. The home page therefore resets its "New document" and import buttons in that effect. Both actions go through a run-once gate ([`once.ts`](src/lib/once.ts), unit-tested), so a double click can't create two documents. QA caught this as a stuck "Creating…" button.
+- **The same behaviour caused a data-loss bug, also caught by manual QA.** Reopening a document showed the copy loaded the first time (empty for a new document), and the autosaver had been disposed and was then reused. Now:
+  - the document page fetches fresh data (`no-store`) every time it is shown, with a skeleton until it arrives;
+  - it drops its copy when hidden, and builds a new editor and a new autosaver only from fresh data;
+  - a closed autosaver sends any pending edits immediately and then accepts no more.
+  
+  A browser test covers reopen via the back link, browser Back and Forward, and leaving within the 1-second debounce. It fails on the old code.
 - [`src/lib/autosave.ts`](src/lib/autosave.ts) is a small, framework-free module with unit tests:
   - 1 s debounce;
   - edits made during a save are kept and saved next;
   - network and 5xx errors are retried with back-off (2 s → 10 s);
   - 4xx errors stop retrying but keep the unsaved edits and show why;
-  - pending edits are saved when the tab is hidden, and the browser warns before you close the page with unsaved edits.
+  - pending edits are saved when the tab is hidden or the editor closes, and the browser warns before you close the page with unsaved edits.
 - Concurrent edits: the last write wins (no real-time sync, by design).
 
 ## Import and export
@@ -74,7 +80,7 @@ Content is stored as **Tiptap JSON**, not HTML, so formatting survives round tri
 
 | Layer | What | Where |
 |-------|------|-------|
-| Unit (33) | Access rules, the run-once create gate, autosave, .txt/.md/.docx import and validation, Markdown export | `src/lib/*.test.ts`, `npm test` |
+| Unit (35) | Access rules, the run-once create gate, autosave, .txt/.md/.docx import and validation, Markdown export | `src/lib/*.test.ts`, `npm test` |
 | HTTP (37) | Every role × action, share lifecycle, upload validation, against local or live | `scripts/smoke.sh` |
 | Browser | Editor, autosave offline/online, sharing as each user, import, drag and drop, export, print, phone width, keyboard focus | Playwright scripts run against the live site (not committed) |
 

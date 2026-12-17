@@ -23,16 +23,16 @@ There is no real login. Three seeded users exist, and you pick one with the **"S
 1. As **Alice**, open "Welcome (shared with Bob)". You'll see the Share panel and "People with access: Bob · can edit".
 2. Switch to **Bob**. On the home page the document is under **Shared with me**, labelled "Owned by Alice". Open it and edit the text or title. The page says "Shared with you · can edit", and there is no Share panel or Delete button.
 3. Switch to **Carol** while the document is open. The page reloads and shows **"No access"**, because the server refuses the request.
-4. Switch back to Alice and share the document with Carol, or remove Bob, then switch users again to see the change.
+4. Switch back to Alice and share the document with Carol, or remove Bob, then switch users again to see the change. You can tick several people and share with them in one go.
 
 > **The live demo uses one shared database.** Documents that reviewers create, and their sharing changes, are visible to everyone else who uses the demo. That's fine for a demo. In production each person would have a real account and see only their own documents and the ones shared with them.
 
 ## Features
 
-- **Documents:** create, rename (inline title), edit, delete (owner only), reopen. Lists are ordered newest first, with owner and "Edited 5 min ago".
+- **Documents:** create, rename, edit, delete (owner only), reopen. Each document card has a **⋯ menu**: Rename (owner and shared users), plus Share and Delete for the owner. Delete asks for confirmation in the app. Lists are ordered newest first, with owner and "Edited 5 min ago". Every time you open a document, its content is fetched fresh from the server.
 - **Rich text (Tiptap):** a **Style** dropdown (Normal text / Heading 1 / Heading 2) that shows the current style, plus bold, italic, underline, bulleted and numbered lists. Active formats are highlighted, and tooltips show the shortcuts (Ctrl+B; Ctrl+Alt+0/1/2 for styles). Long titles wrap onto several lines.
 - **Autosave:** saves 1 second after you stop typing. The status reads "Saving… / Saved / Couldn't save, retrying…". If saving fails, it retries with back-off and never drops edits silently, and it warns you before you leave the page with unsaved changes.
-- **Sharing:** the owner grants or removes access for another user. Shared users can edit the content and title; only the owner can share, unshare or delete. **Every read and write is checked on the server.** The home page separates "My documents" from "Shared with me".
+- **Sharing:** the owner ticks one or more people and shares with all of them in one action. If a share fails, the message says who got access and who didn't. The owner can also remove access. Shared users can edit the content and title; only the owner can share, unshare or delete. **Every read and write is checked on the server.** The home page separates "My documents" from "Shared with me".
 - **Import:** upload button, drop zone, or drop a file anywhere on the home page. Each file becomes a new document.
 - **Export:** Markdown (.md download) or PDF (through the browser's print dialog, which prints only the page).
 - **Validation:** empty or over-long titles, wrong file types, empty, binary or oversized files, missing access, and unknown documents all get a clear message.
@@ -63,7 +63,7 @@ Secrets live only in environment variables (`.env.local` is git-ignored). Note t
 ## Tests
 
 ```bash
-npm test                                                 # 33 unit tests (Vitest)
+npm test                                                 # 35 unit tests (Vitest)
 bash scripts/smoke.sh http://localhost:3000              # 37 HTTP checks against a running app
 bash scripts/smoke.sh https://collab-docs-king.vercel.app
 ```
@@ -99,7 +99,7 @@ docs/               decision log, prompt log, screenshots
 | Font family and size controls | Headings cover the brief's "text size variation". |
 | Title styling | A fixed, clear title style is a design choice. |
 | Paragraph alignment | Lower priority than core editing and sharing. |
-| Sharing with several people at once | One at a time works for small teams. |
+| PDF import | PDFs don't store document structure (paragraphs, headings), so imports come out messy, and scanned PDFs have no text. Next step: pdf.js text extraction with layout cleanup. |
 | Image upload | Documents are text-only in this version. |
 
 ## What I'd build next
@@ -109,4 +109,5 @@ docs/               decision log, prompt log, screenshots
 3. **Edit conflicts:** check `updated_at` on save and warn "someone else changed this". Later, real-time editing with Yjs.
 4. **Roles:** "can view" in addition to "can edit", and sharing by email.
 5. **CI:** run the unit tests, the smoke test and the browser checks on every pull request against a preview deployment.
-6. **The items left out above:** font family and size, title styling, paragraph alignment, sharing with several people at once, and image upload.
+6. **PDF import:** pdf.js text extraction with layout cleanup.
+7. **The other items left out above:** font family and size, title styling, paragraph alignment, and image upload.

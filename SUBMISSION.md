@@ -23,14 +23,14 @@
 | Walkthrough video link | [VIDEO_URL.txt](VIDEO_URL.txt) |
 | Screenshots (6) | [docs/screenshots/](docs/screenshots) |
 | Sample upload files (.md, .txt, .docx) | [samples/](samples) |
-| Tests | `src/lib/*.test.ts` (33 unit tests), `scripts/smoke.sh` (37 HTTP checks) |
+| Tests | `src/lib/*.test.ts` (35 unit tests), `scripts/smoke.sh` (37 HTTP checks) |
 
 ## Approach
 
 1. Deploy a "hello world" first, then build in thin steps: data model and access → editor and autosave → sharing → upload → .docx. Each step was tested, deployed and reviewed before the next.
 2. Business rules (access, autosave, import, export) are written as pure functions so they can be unit-tested. The API routes stay thin.
 3. Extras were added only once the core was live, each with a time box: UI polish, drag and drop, export.
-4. Code freeze at 11:25, a full live test, and docs. Then one round of QA fixes from my testing and a second reviewer's pass (a stuck "Creating…" button that could cause a double create, a Style dropdown, wrapping titles, a database clean-up). Final code freeze at 11:44.
+4. Code freeze at 11:25, a full live test, and docs. Then one round of QA fixes from my testing and a second reviewer's pass (a stuck "Creating…" button that could cause a double create, a Style dropdown, wrapping titles, a database clean-up). Then a second QA round: a **data-loss bug** (reopening a document showed an old, empty copy that autosave could save over the real content), plus a card menu and sharing with several people at once. Final code freeze at 12:11.
 
 ## How I used AI
 
@@ -42,20 +42,23 @@ Claude Code built the app under my rules and decisions; I used Claude (chat) for
 - "New document" runs exactly once per click, even on a double click, and resets when you return home.
 - Autosave with visible status, retry when offline, and a warning before leaving with unsaved changes.
 - Sharing:
-  - the owner grants or removes access;
+  - the owner shares with one or several people in one action (or removes access); partial failures say who did and didn't get access;
   - shared users can edit but can't share or delete;
   - people without access get "No access";
   - "My documents" and "Shared with me" are separate lists.
 - Import .txt, .md and .docx (button, drop zone or drop anywhere on the page). Bad, empty, binary and oversized files get clear errors.
 - Export to Markdown and to PDF (print dialog).
-- Results: 33/33 unit tests, 37/37 HTTP checks, and browser checks for every role, import, export, print, phone width and keyboard focus.
+- Card ⋯ menu: Rename (owner and shared users), Share (opens the document with the Share panel focused), Delete (in-app confirmation; owner only).
+- Reopening a document always shows its latest saved content (fixed a data-loss bug, see below).
+- Results: 35/35 unit tests, 37/37 HTTP checks, and browser checks for every role, import, export, print, phone width and keyboard focus.
 
 ## What's incomplete
 
 - **Sign-in is mocked.** Anyone can pick any user, and the live demo uses one shared database, so reviewers see each other's documents.
 - **No real-time collaboration.** Concurrent edits: the last save wins.
 - No comments, no version history, no view-only role.
-- Deliberately left out (reasons in the README): font family and size, title styling, paragraph alignment, sharing with several people at once, image upload.
+- Delete inside the editor still uses the browser's confirm box; the card menu uses an in-app dialog.
+- Deliberately left out (reasons in the README): font family and size, title styling, paragraph alignment, image upload, PDF import.
 - Import drops images and tables; headings below H2 become H2.
 - The Playwright browser checks were run from a scratch folder and **aren't committed to the repo**.
 
@@ -72,7 +75,7 @@ Claude Code built the app under my rules and decisions; I used Claude (chat) for
 2. **Conflict warning:** send `updated_at` with each save, and on a mismatch show "This document changed elsewhere, reload or overwrite". About 45 min.
 3. **Real auth** (magic link) and per-user data. About 1–1.5 h.
 4. **"Can view" role,** and **CI** that runs the unit tests, smoke test and browser checks on every pull request.
-5. Then the deliberately left-out items: paragraph alignment, sharing with several people at once, image upload, and font controls.
+5. Then the deliberately left-out items: PDF import (pdf.js with layout cleanup), paragraph alignment, image upload, and font controls.
 
 ## Walkthrough video (order)
 

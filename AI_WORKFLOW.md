@@ -22,6 +22,12 @@ The working rules I gave at the start: small steps; run, test and show each one 
 
 - **Sharing twice silently "succeeded" → changed.** In the AI's first sharing API, sharing twice and removing a non-member both returned success. I ruled out sharing with yourself and sharing twice. Both now return a clear error, and the smoke test checks them.
 - **The "clean database" claim was wrong.** The AI reported that only the seeded demo document remained. I spotted a second document on Alice's home page. It was a leftover from a browser test run, and two more were found and removed with it. The final test run now snapshots the database first and deletes only the documents it created.
+- **Manual testing caught a data-loss bug the automated checks missed.**
+  - **Steps:** type, wait for "Saved", go home, reopen the same document. The editor showed an empty copy, and typing there could have saved over the real content.
+  - **Cause:** Next 16 keeps pages alive and hidden. The AI's loader kept the first copy it had loaded, and the autosaver was reused after being disposed.
+  - **Fix:** a fresh fetch on every open, the editor built only from that data, and pending edits sent when the editor closes.
+  - **Proof:** a browser test with my exact steps (plus browser Back/Forward). On the old code it failed all 5 checks, including the server losing text. On the new code it passes.
+  - My first fix attempt broke autosave entirely, because React mounts effects twice in development. The test caught that before deploy.
 - **QA found a bug the automated checks missed.** My testing and a second reviewer's pass showed that "+ New document" stayed on "Creating…" after returning home. The AI's code only reset it on error, and Next 16 keeps the page's state when you come back. The reviewer had also seen a stray duplicate document. The fix: a run-once gate with unit tests, a reset whenever the page is shown, and a browser test that fails on the old code and passes on the new.
 - **UX changes from my review:** a Style dropdown instead of H1/H2 buttons, and wrapping long titles. I also told the AI what not to add (font controls, alignment, multi-person sharing, images) and to record why in the README.
 - **I set the guardrails up front rather than accepting defaults:**
