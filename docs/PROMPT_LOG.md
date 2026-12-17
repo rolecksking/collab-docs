@@ -217,3 +217,17 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
 - **Went wrong:** my first edit left a no-op `{false && …}` fragment in DocEditor. Caught on review and removed before commit.
 - **Ready at 10:43 (T+48)**, against the plan's T+150.
 - **King's decisions:** the all-shared message, no self or duplicate shares, confirmations, the home hint; go straight to upload; .docx (mammoth) only after .txt/.md is done, tested and deployed.
+
+### 9. 10:43–10:50 (T+48–55): file upload (.txt/.md), continuing per prompt 8
+
+- **Did:**
+  - `lib/import.ts`: validation (allowed extensions, non-empty, ≤1 MB, valid UTF-8, not binary); .txt → paragraphs and line breaks; .md → Tiptap JSON via the `marked` lexer plus my own mapping (headings, bold/italic/code/strike/links, both list types, quotes, code blocks); title from the first H1 or the file name. 13 unit tests.
+  - `POST /api/import`. Home page: "Import file" button with ".txt, .md · max 1 MB" shown under it, quick client-side checks, and friendly errors.
+  - `samples/` with a .md and a .txt; 8 upload checks in the smoke test (now 34).
+- **Tested (live):** 34/34 API checks; the browser import test (PDF rejected with a message; the .md opens with H1/H2, bold, italic, code, both lists and the quote; the .txt keeps 4 paragraphs and 3 line breaks); sharing and editor regressions pass.
+- **Went wrong:**
+  - The first smoke run failed 5 upload checks. **A bug in my test helper**: it stripped the multipart Content-Type. Confirmed the app works with a direct curl, then fixed the helper.
+  - The browser test hit Next's hidden `role="alert"` route announcer. Switched to matching the message text.
+  - The dev overlay showed a hydration warning (`caret-color` on the file input). Proved it appears **only when Playwright takes a screenshot** (0 errors without one, 1 with), so it's a test-tool artifact, not an app bug. No app change.
+  - On review I moved the upload constants to a dependency-free module, so the Markdown parser isn't shipped to the browser.
+- **Ready at 10:50 (T+55)**, against the plan's T+170.

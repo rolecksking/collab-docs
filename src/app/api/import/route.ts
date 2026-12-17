@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/session";
 import { createDocument } from "@/lib/documents";
 import { fail, handle } from "@/lib/http";
 import { ImportError, importFile, MAX_UPLOAD_BYTES } from "@/lib/import";
+import { docxToDoc } from "@/lib/docx";
 import { ContentSchema } from "@/lib/validation";
 
 export const maxDuration = 30;
@@ -17,7 +18,8 @@ export async function POST(req: Request) {
 
     let imported;
     try {
-      imported = importFile(file.name, new Uint8Array(await file.arrayBuffer()));
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      imported = file.name.toLowerCase().endsWith(".docx") ? await docxToDoc(file.name, bytes) : importFile(file.name, bytes);
     } catch (e) {
       if (e instanceof ImportError) return fail(400, e.message);
       throw e;

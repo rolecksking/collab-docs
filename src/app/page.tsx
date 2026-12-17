@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, timeAgo } from "@/lib/client";
-import { MAX_UPLOAD_BYTES, SUPPORTED, SUPPORTED_LABEL } from "@/lib/upload-rules";
+import { ACCEPT, MAX_UPLOAD_BYTES, SUPPORTED, SUPPORTED_LABEL } from "@/lib/upload-rules";
 import type { DocSummary } from "@/lib/documents";
 
 type Lists = { owned: DocSummary[]; shared: DocSummary[] };
@@ -80,9 +80,9 @@ export default function Home() {
             <input
               ref={fileInput}
               type="file"
-              accept=".txt,.md,.markdown,text/plain,text/markdown"
+              accept={ACCEPT}
               className="hidden"
-              aria-label="Import a .txt or .md file"
+              aria-label="Import a .txt, .md or .docx file"
               onChange={(e) => importDoc(e.target.files?.[0])}
             />
           </div>

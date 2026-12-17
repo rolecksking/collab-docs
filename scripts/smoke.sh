@@ -38,7 +38,7 @@ check "alice blocked again"  403 "$(as alice "$B/api/documents/$ID" | code)"
 check "carol deletes"        204 "$(as carol -X DELETE "$B/api/documents/$ID" | code)"
 check "gone after delete"    404 "$(as carol "$B/api/documents/$ID" | code)"
 
-echo "Upload (.txt / .md)"
+echo "Upload (.txt / .md / .docx)"
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 up() { as "$1" "$B/api/session" >/dev/null; curl -s -b "$T/$1" -w '\n%{http_code}' -X POST "$B/api/import" -F "file=@$2"; }
 R=$(up bob "$DIR/samples/project-brief.md"); MD=$(echo "$R" | head -n1 | grep -o '[0-9a-f-]\{36\}')
@@ -48,6 +48,12 @@ check ".md keeps bold+lists" 1   "$(as bob "$B/api/documents/$MD" | head -n1 | g
 R=$(up bob "$DIR/samples/meeting-notes.txt"); TX=$(echo "$R" | head -n1 | grep -o '[0-9a-f-]\{36\}')
 check "import .txt"          201 "$(echo "$R" | code)"
 check "imported doc owned by bob" 403 "$(as alice "$B/api/documents/$TX" | code)"
+R=$(up bob "$DIR/samples/quarterly-report.docx"); DX=$(echo "$R" | head -n1 | grep -o '[0-9a-f-]\{36\}')
+check "import .docx"         201 "$(echo "$R" | code)"
+check ".docx keeps underline" 1  "$(as bob "$B/api/documents/$DX" | head -n1 | grep -c '"underline"')"
+printf 'not a zip' > "$T/fake.docx"
+check "reject fake .docx"    400 "$(up bob "$T/fake.docx" | code)"
+as bob -X DELETE "$B/api/documents/$DX" >/dev/null
 printf '%%PDF-1.4' > "$T/report.pdf"; : > "$T/empty.txt"; head -c 1000001 /dev/zero | tr '\0' 'a' > "$T/big.txt"
 check "reject .pdf"          400 "$(up bob "$T/report.pdf" | code)"
 check "reject empty"         400 "$(up bob "$T/empty.txt" | code)"
