@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { Avatar } from "./Avatar";
 
@@ -14,6 +14,14 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const panel = useRef<HTMLElement>(null);
+
+  // Opened from a card's "Share" action (/docs/<id>#share): bring the panel into view and focus it.
+  useEffect(() => {
+    if (window.location.hash !== "#share" || !panel.current) return;
+    panel.current.scrollIntoView({ block: "center" });
+    panel.current.focus();
+  }, []);
 
   useEffect(() => {
     api<{ users: User[] }>("/api/session")
@@ -59,7 +67,7 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
   }
 
   return (
-    <section aria-label="Sharing" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section ref={panel} id="share" tabIndex={-1} aria-label="Sharing" className="focus-ring space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm focus:ring-2 focus:ring-indigo-300">
       <div>
         <h2 className="font-semibold">Share</h2>
         <p className="text-xs text-slate-500">People you share with can view and edit. Only you can share or delete.</p>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createOnce } from "@/lib/once";
+import { CardMenu } from "@/components/CardMenu";
 import { api, timeAgo } from "@/lib/client";
 import { ACCEPT, MAX_UPLOAD_BYTES, SUPPORTED, SUPPORTED_LABEL } from "@/lib/upload-rules";
 import type { DocSummary } from "@/lib/documents";
@@ -46,6 +47,11 @@ export default function Home() {
       resetButtons();
     };
   }, [createGate, importGate]);
+
+  const reload = () =>
+    api<Lists>("/api/documents")
+      .then(setLists)
+      .catch((e) => setError(e.message));
 
   async function createDoc() {
     setError("");
@@ -164,18 +170,19 @@ export default function Home() {
         </p>
       )}
 
-      <DocGrid title="My documents" docs={lists?.owned} empty="You haven't created any documents yet. Start one with “New document” or drop a file above." />
+      <DocGrid title="My documents" docs={lists?.owned} onChanged={reload} empty="You haven't created any documents yet. Start one with “New document” or drop a file above." />
       <DocGrid
         title="Shared with me"
         docs={lists?.shared}
         shared
+        onChanged={reload}
         empty="Nothing has been shared with you yet. Documents others share with you will appear here."
       />
     </main>
   );
 }
 
-function DocGrid({ title, docs, empty, shared }: { title: string; docs?: DocSummary[]; empty: string; shared?: boolean }) {
+function DocGrid({ title, docs, empty, shared, onChanged }: { title: string; docs?: DocSummary[]; empty: string; shared?: boolean; onChanged: () => void }) {
   return (
     <section className="space-y-3">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -193,7 +200,7 @@ function DocGrid({ title, docs, empty, shared }: { title: string; docs?: DocSumm
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {docs.map((d) => (
-            <li key={d.id}>
+            <li key={d.id} className="relative">
               <Link
                 href={`/docs/${d.id}`}
                 className="focus-ring group flex h-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
@@ -202,7 +209,7 @@ function DocGrid({ title, docs, empty, shared }: { title: string; docs?: DocSumm
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                     <FileIcon className="h-5 w-5" />
                   </span>
-                  <span className="line-clamp-2 font-medium leading-snug text-slate-900 group-hover:text-indigo-700">{d.title}</span>
+                  <span className="line-clamp-2 pr-7 font-medium leading-snug text-slate-900 group-hover:text-indigo-700">{d.title}</span>
                 </div>
                 <div className="mt-auto space-y-0.5 text-xs">
                   {shared && <p className="text-slate-600">Owned by {d.ownerName}</p>}
@@ -213,6 +220,8 @@ function DocGrid({ title, docs, empty, shared }: { title: string; docs?: DocSumm
                   </p>
                 </div>
               </Link>
+              {/* Outside the link, so using the menu never opens the document */}
+              <CardMenu id={d.id} title={d.title} isOwner={!shared} onChanged={onChanged} />
             </li>
           ))}
         </ul>
