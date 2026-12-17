@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { Avatar } from "./Avatar";
 
 type User = { id: string; name: string; email: string };
 type Person = { id: string; name: string };
@@ -58,7 +59,7 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
   }
 
   return (
-    <section aria-label="Sharing" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section aria-label="Sharing" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div>
         <h2 className="font-semibold">Share</h2>
         <p className="text-xs text-slate-500">People you share with can view and edit. Only you can share or delete.</p>
@@ -80,7 +81,7 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
             value={selected}
             onChange={(e) => setPick(e.target.value)}
             disabled={busy}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+            className="focus-ring min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
           >
             {available.map((u) => (
               <option key={u.id} value={u.id}>
@@ -91,7 +92,7 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
           <button
             onClick={share}
             disabled={busy || !selected}
-            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="focus-ring rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
             Share
           </button>
@@ -101,14 +102,25 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">People with access</p>
         <ul className="mt-1 divide-y divide-slate-100 text-sm">
-          <li className="flex items-center justify-between py-1.5">
-            <span>You</span>
-            <span className="text-slate-500">Owner</span>
+          <li className="flex items-center justify-between py-2">
+            <span className="flex items-center gap-2">
+              <Avatar id={ownerId} name={users.find((u) => u.id === ownerId)?.name ?? "You"} size="sm" />
+              You
+            </span>
+            <span className="text-xs text-slate-500">Owner</span>
           </li>
           {shared.map((p) => (
-            <li key={p.id} className="flex items-center justify-between py-1.5">
-              <span>{p.name}</span>
-              <button onClick={() => unshare(p)} disabled={busy} className="text-slate-500 hover:text-red-600 disabled:opacity-50">
+            <li key={p.id} className="flex items-center justify-between py-2">
+              <span className="flex items-center gap-2">
+                <Avatar id={p.id} name={p.name} size="sm" />
+                {p.name}
+                <span className="text-xs text-slate-400">can edit</span>
+              </span>
+              <button
+                onClick={() => unshare(p)}
+                disabled={busy}
+                className="focus-ring rounded px-1.5 py-0.5 text-xs text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              >
                 Remove
               </button>
             </li>

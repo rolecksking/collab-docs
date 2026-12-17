@@ -12,6 +12,7 @@ import type { DocDetail } from "@/lib/documents";
 import type { TiptapDoc } from "@/lib/validation";
 import { Toolbar } from "./Toolbar";
 import { SharePanel } from "./SharePanel";
+import { ExportMenu } from "./ExportMenu";
 
 type Patch = { title?: string; content?: TiptapDoc };
 
@@ -50,7 +51,7 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
     extensions: [StarterKit, Placeholder.configure({ placeholder: "Start writing…" })],
     content: doc.content,
     immediatelyRender: false, // avoid SSR hydration mismatch
-    editorProps: { attributes: { class: "prose-doc min-h-[60vh] px-8 py-6 focus:outline-none", "aria-label": "Document content" } },
+    editorProps: { attributes: { class: "prose-doc min-h-[50vh] focus:outline-none", "aria-label": "Document content" } },
     onUpdate: ({ editor: e }) => saver.update({ content: e.getJSON() as TiptapDoc }),
     onBlur: () => saver.flush(),
   });
@@ -97,53 +98,79 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
 
   const isOwner = doc.role === "owner";
 
+  // Document name in the browser tab.
+  useEffect(() => {
+    document.title = `${title.trim() || "Untitled document"} · Collab Docs`;
+  }, [title]);
+
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-4 px-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <Link href="/" className="text-slate-500 hover:text-slate-800">
-          ← All documents
-        </Link>
-        <div className="flex items-center gap-3">
-          <SaveIndicator status={status} />
-          {isOwner && (
-            <button onClick={deleteDoc} className="text-slate-400 hover:text-red-600">
-              Delete
-            </button>
-          )}
+    <main className="print-shell flex-1 pb-16">
+      {/* Sticky formatting bar */}
+      <div className="no-print sticky top-14 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-2 sm:px-4">
+          <div className="flex min-w-0 items-center">
+            <Link
+              href="/"
+              title="All documents"
+              aria-label="All documents"
+              className="focus-ring mr-1 rounded-md px-2 py-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+            >
+              ←
+            </Link>
+            {editor ? <Toolbar editor={editor} /> : <div className="h-11" />}
+          </div>
+          <div className="flex items-center gap-2 py-1.5 pr-1 text-sm">
+            <SaveIndicator status={status} />
+            {editor && <ExportMenu editor={editor} title={title} />}
+            {isOwner && (
+              <button
+                onClick={deleteDoc}
+                className="focus-ring rounded-md px-2 py-1 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+              >
+                Delete
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      <div>
-        <input
-          aria-label="Document title"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          onBlur={() => saver.flush()}
-          maxLength={220}
-          className={`w-full rounded-md bg-transparent px-1 text-3xl font-semibold focus:outline-none focus:ring-2 ${
-            titleError ? "ring-2 ring-red-300" : "focus:ring-indigo-200"
-          }`}
-        />
-        {titleError && <p className="mt-1 px-1 text-sm text-red-700">{titleError}</p>}
-        <p className="mt-1 px-1 text-sm text-slate-500">
-          {isOwner ? (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 ring-1 ring-slate-200">Owner</span>
-          ) : (
-            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700 ring-1 ring-indigo-200">
-              Shared with you · can edit · owned by {doc.ownerName}
-            </span>
+      <div className={`mx-auto mt-6 grid max-w-6xl gap-6 px-3 sm:px-6 ${isOwner ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}>
+        {/* The page */}
+        <article className="print-page mx-auto w-full max-w-[800px] rounded-lg border border-slate-200 bg-white px-5 py-8 shadow-[0_1px_3px_rgba(15,23,42,0.06),0_8px_24px_rgba(15,23,42,0.06)] sm:px-14 sm:py-12">
+          <input
+            aria-label="Document title"
+            value={title}
+            onChange={(e) => onTitleChange(e.target.value)}
+            onBlur={() => saver.flush()}
+            maxLength={220}
+            placeholder="Untitled document"
+            className={`w-full rounded-md bg-transparent text-3xl font-bold tracking-tight text-slate-900 transition placeholder:text-slate-300 focus:outline-none focus-visible:ring-2 sm:text-4xl ${
+              titleError ? "ring-2 ring-red-300" : "focus-visible:ring-indigo-200"
+            }`}
+          />
+          {titleError && (
+            <p role="alert" className="no-print mt-1 text-sm text-red-700">
+              {titleError}
+            </p>
           )}
-          {!isOwner && <span className="ml-2 text-xs text-slate-400">Only the owner can change sharing or delete.</span>}
-        </p>
-      </div>
-
-      <div className={`grid gap-6 ${isOwner ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
-        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          {editor ? <Toolbar editor={editor} /> : <div className="h-11 border-b border-slate-200" />}
+          <p className="no-print mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {isOwner ? (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">Owner</span>
+            ) : (
+              <>
+                <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 ring-1 ring-indigo-100">
+                  Shared with you · can edit · owned by {doc.ownerName}
+                </span>
+                <span className="text-slate-400">Only the owner can change sharing or delete.</span>
+              </>
+            )}
+          </p>
+          <hr className="no-print my-6 border-slate-100" />
           <EditorContent editor={editor} />
-        </div>
+        </article>
+
         {isOwner && (
-          <aside className="lg:sticky lg:top-20 lg:self-start">
+          <aside className="no-print lg:sticky lg:top-32 lg:self-start">
             <SharePanel docId={doc.id} ownerId={doc.ownerId} initial={doc.sharedWith} />
           </aside>
         )}
@@ -155,14 +182,19 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
 function SaveIndicator({ status }: { status: SaveStatus }) {
   if (status.state === "failed") {
     return (
-      <span role="alert" className="rounded-md bg-red-50 px-2 py-1 text-red-800 ring-1 ring-red-200">
+      <span role="alert" className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800 ring-1 ring-red-200">
         Not saved: {status.message} Copy your recent changes before leaving.
       </span>
     );
   }
-  const color = status.state === "retrying" ? "text-amber-700" : status.state === "saving" ? "text-slate-500" : "text-emerald-700";
+  const style =
+    status.state === "retrying"
+      ? "bg-amber-50 text-amber-800 ring-amber-200"
+      : status.state === "saving"
+        ? "bg-slate-50 text-slate-500 ring-slate-200"
+        : "bg-emerald-50 text-emerald-700 ring-emerald-100";
   return (
-    <span aria-live="polite" className={color}>
+    <span aria-live="polite" className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors ${style}`}>
       {STATUS_TEXT[status.state]}
     </span>
   );
