@@ -11,7 +11,7 @@ type Person = { id: string; name: string };
 export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId: string; initial: Person[] }) {
   const [users, setUsers] = useState<User[]>([]);
   const [shared, setShared] = useState<Person[]>(initial);
-  const [pick, setPick] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const panel = useRef<HTMLElement>(null);
@@ -36,21 +36,34 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
   }, [notice]);
 
   const available = users.filter((u) => u.id !== ownerId && !shared.some((s) => s.id === u.id));
-  const selected = available.some((u) => u.id === pick) ? pick : (available[0]?.id ?? "");
+  const selected = picked.filter((id) => available.some((u) => u.id === id));
+  const names = (ids: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(ids.map((id) => users.find((u) => u.id === id)?.name ?? id));
 
+  // Share with everyone ticked in one action. Each person goes through the same server route and
+  // checks (owner only, no duplicates, not yourself); if some fail, say who did and didn't get access.
   async function share() {
-    if (!selected) return;
+    if (selected.length === 0) return;
     setBusy(true);
-    try {
-      const r = await api<{ message: string }>(`/api/documents/${docId}/shares`, { method: "POST", body: { userId: selected } });
-      const u = users.find((x) => x.id === selected)!;
-      setShared((s) => [...s, { id: u.id, name: u.name }].sort((a, b) => a.name.localeCompare(b.name)));
-      setNotice({ kind: "ok", text: r.message });
-    } catch (e) {
-      setNotice({ kind: "error", text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
+    const results = await Promise.allSettled(
+      selected.map((userId) => api(`/api/documents/${docId}/shares`, { method: "POST", body: { userId } })),
+    );
+    const ok = selected.filter((_, i) => results[i].status === "fulfilled");
+    const failed = selected
+      .map((id, i) => ({ id, r: results[i] }))
+      .filter((x): x is { id: string; r: PromiseRejectedResult } => x.r.status === "rejected");
+    setShared((s) =>
+      [...s, ...ok.map((id) => ({ id, name: users.find((u) => u.id === id)?.name ?? id }))].sort((a, b) => a.name.localeCompare(b.name)),
+    );
+    setPicked([]);
+    if (failed.length === 0) setNotice({ kind: "ok", text: `Shared with ${names(ok)}` });
+    else
+      setNotice({
+        kind: "error",
+        text: `${ok.length ? `Shared with ${names(ok)}. ` : ""}Couldn't share with ${failed
+          .map((f) => `${names([f.id])} (${(f.r.reason as Error).message.replace(/\.$/, "")})`)
+          .join(", ")}.`,
+      });
+    setBusy(false);
   }
 
   async function unshare(p: Person) {
@@ -80,31 +93,34 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
           Shared with everyone available. Remove someone below to change access.
         </p>
       ) : (
-        <div className="flex gap-2">
-          <label htmlFor="share-user" className="sr-only">
-            Person to share with
-          </label>
-          <select
-            id="share-user"
-            value={selected}
-            onChange={(e) => setPick(e.target.value)}
-            disabled={busy}
-            className="focus-ring min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-          >
+        <fieldset className="space-y-2" disabled={busy}>
+          <legend className="text-xs font-medium uppercase tracking-wide text-slate-500">Add people</legend>
+          <ul className="space-y-1">
             {available.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.email})
-              </option>
+              <li key={u.id}>
+                <label className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-indigo-600"
+                    checked={selected.includes(u.id)}
+                    onChange={(e) => setPicked((p) => (e.target.checked ? [...p, u.id] : p.filter((x) => x !== u.id)))}
+                  />
+                  <Avatar id={u.id} name={u.name} size="sm" />
+                  <span className="min-w-0 truncate">
+                    {u.name} <span className="text-slate-400">{u.email}</span>
+                  </span>
+                </label>
+              </li>
             ))}
-          </select>
+          </ul>
           <button
             onClick={share}
-            disabled={busy || !selected}
-            className="focus-ring rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            disabled={busy || selected.length === 0}
+            className="focus-ring w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
-            Share
+            {busy ? "Sharing…" : selected.length > 1 ? `Share with ${selected.length} people` : "Share"}
           </button>
-        </div>
+        </fieldset>
       )}
 
       <div>
