@@ -1,0 +1,17 @@
+# Decision log
+
+Decision · options considered · why. "King" means the decision was King's; the reason is recorded only where King gave one.
+
+| # | Decision | Options considered | Why |
+|---|----------|--------------------|-----|
+| 1 | Next.js + TypeScript on Vercel | (King's decision) | Ask King. One repo holds the UI and API; deploys with one command |
+| 2 | Tiptap editor, content stored as Tiptap JSON | (King's decision) | King: "so formatting survives" |
+| 3 | Postgres on Neon via Vercel Storage | SQLite, local files, Neon (King's decision) | King: SQLite and local files "don't persist on Vercel"; Neon is free |
+| 4 | No real auth: 3 seeded users plus a "Signed in as" switcher, stated in the UI and README | Real auth, a lightweight login, mocked users (King's decision) | King: "Brief allows mocked users" |
+| 5 | Shared users can edit the content and title; only the owner can share, unshare or delete | View-only sharing; full edit for shared users (King's decision) | Ask King |
+| 6 | Access checked on the server for every document read and write, through one function | UI-only hiding (rejected by King) | The brief asks for "working logic"; one function is easy to unit-test |
+| 7 | Plain SQL through `@neondatabase/serverless`, with Zod for inputs | Drizzle or Prisma ORM | 3 tables: an ORM adds setup and migration tooling the app doesn't need in a 4-hour box. Trade-off: no generated schema types |
+| 8 | Current user stored in a cookie set by the switcher; the server checks it against `users` | Header, query param | Cookies are sent automatically to API routes and server components. Spoofable by design (mocked auth), as stated in the README |
+| 9 | Uploads: .txt and .md only, max 1 MB | Include .docx (King: stretch only) | Vercel's ~4.5 MB body limit; text files are small |
+| 10 | Concurrent edits: last write wins | Optimistic locking, real-time sync | Real-time collaboration is out of scope (King); documented |
+| 11 | Git author set to King's GitHub noreply email | The machine's placeholder email | In the practice run, Vercel blocked deploys from the placeholder email |
