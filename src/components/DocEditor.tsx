@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
@@ -38,22 +38,13 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
   }, [title]);
   const [status, setStatus] = useState<SaveStatus>({ state: "idle" });
 
-  const saver = useMemo(
-    () =>
-      createAutosaver<Patch>({
-        onStatus: setStatus,
-        save: async (patch) => {
-          try {
-            await api(`/api/documents/${doc.id}`, { method: "PATCH", body: patch });
-          } catch (e) {
-            const err = e as ApiError;
-            // Network errors and 5xx are worth retrying; 4xx (e.g. access removed) are not.
-            throw new SaveError(err.message, err.status === 0 || err.status >= 500);
-          }
-        },
-      }),
-    [doc.id],
-  );
+  // The autosaver lives exactly as long as this effect: created on mount/show, disposed (pending
+  // edits sent) on unmount/hide. A disposed saver is never reused, so nothing stale can be saved.
+  const saverRef = useRef<ReturnType<typeof createAutosaver<Patch>> | null>(null);
+  const saver = {
+    update: (p: Partial<Patch>) => saverRef.current?.update(p),
+    flush: () => saverRef.current?.flush(),
+  };
 
   const editor = useEditor({
     extensions: [StarterKit, Placeholder.configure({ placeholder: "Start writing…" })],
@@ -64,21 +55,34 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
     onBlur: () => saver.flush(),
   });
 
-  // Warn before leaving with unsaved changes; save on tab hide.
+  // Autosave + warn before leaving with unsaved changes; save on tab hide.
   useEffect(() => {
+    const s = createAutosaver<Patch>({
+      onStatus: setStatus,
+      save: async (patch) => {
+        try {
+          await api(`/api/documents/${doc.id}`, { method: "PATCH", body: patch });
+        } catch (e) {
+          const err = e as ApiError;
+          // Network errors and 5xx are worth retrying; 4xx (e.g. access removed) are not.
+          throw new SaveError(err.message, err.status === 0 || err.status >= 500);
+        }
+      },
+    });
+    saverRef.current = s;
     const beforeUnload = (e: BeforeUnloadEvent) => {
-      if (saver.hasUnsaved()) e.preventDefault();
+      if (s.hasUnsaved()) e.preventDefault();
     };
-    const hide = () => document.visibilityState === "hidden" && saver.flush();
+    const hide = () => document.visibilityState === "hidden" && s.flush();
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("visibilitychange", hide);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("visibilitychange", hide);
-      saver.flush();
-      saver.dispose();
+      if (saverRef.current === s) saverRef.current = null;
+      s.dispose(); // sends any pending edits now
     };
-  }, [saver]);
+  }, [doc.id]);
 
   function onTitleChange(value: string) {
     setTitle(value);

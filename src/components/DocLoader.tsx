@@ -12,12 +12,28 @@ import { DocSkeleton } from "./DocSkeleton";
 export function DocLoader() {
   const { id } = useParams<{ id: string }>();
   const [doc, setDoc] = useState<DocDetail | null>(null);
+  const [loadId, setLoadId] = useState(0);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
 
+  // Next 16 keeps this page mounted but hidden (React <Activity>) after you leave it, and
+  // re-runs this effect when it is shown again. So: every time the document is opened, fetch it
+  // fresh, and show a skeleton until it arrives. The editor (and its autosaver) is only created
+  // from fresh data, so a stale or empty copy can never be shown or saved over the document.
   useEffect(() => {
+    let live = true;
     api<DocDetail>(`/api/documents/${id}`)
-      .then(setDoc)
-      .catch((e: ApiError) => setError({ status: e.status, message: e.message }));
+      .then((d) => {
+        if (!live) return;
+        setDoc(d);
+        setLoadId((n) => n + 1);
+      })
+      .catch((e: ApiError) => live && setError({ status: e.status, message: e.message }));
+    return () => {
+      // Hidden or switching documents: drop the old copy so it is never shown again.
+      live = false;
+      setDoc(null);
+      setError(null);
+    };
   }, [id]);
 
   if (error) {
@@ -37,5 +53,5 @@ export function DocLoader() {
   }
 
   if (!doc) return <DocSkeleton />;
-  return <DocEditor doc={doc} />;
+  return <DocEditor key={`${doc.id}:${loadId}`} doc={doc} />;
 }

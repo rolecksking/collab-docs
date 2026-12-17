@@ -64,4 +64,27 @@ describe("autosave", () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(saver.hasUnsaved()).toBe(true);
   });
+
+  it("closing the editor sends pending edits immediately instead of dropping them", async () => {
+    const save = vi.fn<(p: Patch) => Promise<void>>().mockResolvedValue(undefined);
+    const { saver } = setup(save);
+    saver.update({ content: "typed just before leaving" });
+    saver.flush();
+    saver.dispose(); // navigating away within the 1 s debounce
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith({ content: "typed just before leaving" });
+    saver.update({ content: "after close" }); // a closed editor can't save anything
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("after closing, a failed final save is not retried forever", async () => {
+    const save = vi.fn<(p: Patch) => Promise<void>>().mockRejectedValue(new SaveError("Network error", true));
+    const { saver } = setup(save);
+    saver.update({ content: "x" });
+    saver.dispose();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

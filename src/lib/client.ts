@@ -14,6 +14,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   try {
     res = await fetch(path, {
       method: init?.method ?? "GET",
+      cache: "no-store", // always fresh document data, never a cached copy
       headers: init?.body !== undefined ? { "content-type": "application/json" } : undefined,
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     });

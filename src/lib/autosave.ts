@@ -30,9 +30,16 @@ export function createAutosaver<P extends object>(opts: {
   let inFlight = false;
   let attempt = 0;
   let stopped = false;
+  let disposed = false;
 
   const schedule = (ms: number) => {
     if (timer) clearTimeout(timer);
+    timer = null;
+    // After dispose (editor closed), send remaining edits right away, but don't retry forever.
+    if (disposed) {
+      if (attempt === 0) void run();
+      return;
+    }
     timer = setTimeout(run, ms);
   };
 
@@ -66,7 +73,7 @@ export function createAutosaver<P extends object>(opts: {
 
   return {
     update(patch: Partial<P>) {
-      if (stopped) return;
+      if (stopped || disposed) return;
       pending = { ...(pending ?? {}), ...patch };
       if (!inFlight) schedule(delay);
     },
@@ -75,8 +82,12 @@ export function createAutosaver<P extends object>(opts: {
       if (pending && !inFlight) schedule(0);
     },
     hasUnsaved: () => pending !== null || inFlight,
+    /** Editor closed: send any pending edits now (never drop them), then accept no more. */
     dispose() {
+      disposed = true;
       if (timer) clearTimeout(timer);
+      timer = null;
+      if (pending && !inFlight && !stopped) void run();
     },
   };
 }
