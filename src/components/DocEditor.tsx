@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { Placeholder } from "@tiptap/extensions";
 import { api, ApiError } from "@/lib/client";
 import { createAutosaver, SaveError, type SaveStatus } from "@/lib/autosave";
 import type { DocDetail } from "@/lib/documents";
 import type { TiptapDoc } from "@/lib/validation";
 import { Toolbar } from "./Toolbar";
+import { SharePanel } from "./SharePanel";
 
 type Patch = { title?: string; content?: TiptapDoc };
 
@@ -45,7 +47,7 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
   );
 
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, Placeholder.configure({ placeholder: "Start writing…" })],
     content: doc.content,
     immediatelyRender: false, // avoid SSR hydration mismatch
     editorProps: { attributes: { class: "prose-doc min-h-[60vh] px-8 py-6 focus:outline-none", "aria-label": "Document content" } },
@@ -96,7 +98,7 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
   const isOwner = doc.role === "owner";
 
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-4 px-6 py-8">
+    <main className="mx-auto w-full max-w-6xl space-y-4 px-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <Link href="/" className="text-slate-500 hover:text-slate-800">
           ← All documents
@@ -131,12 +133,20 @@ export function DocEditor({ doc }: { doc: DocDetail }) {
               Shared with you · can edit · owned by {doc.ownerName}
             </span>
           )}
+          {!isOwner && <span className="ml-2 text-xs text-slate-400">Only the owner can change sharing or delete.</span>}
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        {editor ? <Toolbar editor={editor} /> : <div className="h-11 border-b border-slate-200" />}
-        <EditorContent editor={editor} />
+      <div className={`grid gap-6 ${isOwner ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
+        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          {editor ? <Toolbar editor={editor} /> : <div className="h-11 border-b border-slate-200" />}
+          <EditorContent editor={editor} />
+        </div>
+        {isOwner && (
+          <aside className="lg:sticky lg:top-20 lg:self-start">
+            <SharePanel docId={doc.id} ownerId={doc.ownerId} initial={doc.sharedWith} />
+          </aside>
+        )}
       </div>
     </main>
   );

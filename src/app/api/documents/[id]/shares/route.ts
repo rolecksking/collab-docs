@@ -11,8 +11,8 @@ export async function POST(req: Request, ctx: Ctx) {
   return handle(async () => {
     const id = DocIdSchema.parse((await ctx.params).id);
     const { userId } = await readJson(req, ShareSchema);
-    await shareDocument((await currentUser()).id, id, userId);
-    return NextResponse.json({ ok: true });
+    const { name } = await shareDocument((await currentUser()).id, id, userId);
+    return NextResponse.json({ ok: true, message: `Shared with ${name}` });
   });
 }
 
@@ -21,7 +21,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   return handle(async () => {
     const id = DocIdSchema.parse((await ctx.params).id);
     const { userId } = await readJson(req, ShareSchema);
-    await unshareDocument((await currentUser()).id, id, userId);
-    return NextResponse.json({ ok: true });
+    const { name } = await unshareDocument((await currentUser()).id, id, userId);
+    return NextResponse.json({ ok: true, message: `${name} no longer has access` });
   });
 }

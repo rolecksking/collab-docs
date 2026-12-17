@@ -4,8 +4,8 @@ import type { TiptapDoc } from "./validation";
 
 /** Data layer. Every function that touches one document goes through `authorize`, so access is enforced server-side. */
 
-export type DocSummary = { id: string; title: string; ownerId: string; ownerName: string; updatedAt: string };
-export type DocDetail = DocSummary & {
+export type DocSummary = { id: string; title: string; ownerId: string; ownerName: string; updatedAt: string; sharedWith: string[] };
+export type DocDetail = Omit<DocSummary, "sharedWith"> & {
   content: TiptapDoc;
   role: Role;
   sharedWith: { id: string; name: string }[];
@@ -65,17 +65,21 @@ function toDetail(row: Row, role: Role): DocDetail {
 export async function listDocuments(userId: string): Promise<{ owned: DocSummary[]; shared: DocSummary[] }> {
   const rows = (await db()`
     SELECT d.id, d.title, d.owner_id, o.name AS owner_name, d.updated_at,
-           (d.owner_id = ${userId}) AS is_owner
+           (d.owner_id = ${userId}) AS is_owner,
+           (SELECT coalesce(json_agg(u.name ORDER BY u.name), '[]'::json)
+              FROM shares s JOIN users u ON u.id = s.user_id WHERE s.document_id = d.id) AS shared_names
       FROM documents d JOIN users o ON o.id = d.owner_id
      WHERE d.owner_id = ${userId}
         OR EXISTS (SELECT 1 FROM shares s WHERE s.document_id = d.id AND s.user_id = ${userId})
-     ORDER BY d.updated_at DESC`) as (Omit<Row, "content" | "shared_with"> & { is_owner: boolean })[];
+     ORDER BY d.updated_at DESC`) as (Omit<Row, "content" | "shared_with"> & { is_owner: boolean; shared_names: string[] })[];
   const summary = (r: (typeof rows)[number]): DocSummary => ({
     id: r.id,
     title: r.title,
     ownerId: r.owner_id,
     ownerName: r.owner_name,
     updatedAt: r.updated_at,
+    // Only the owner sees who else has access.
+    sharedWith: r.is_owner ? r.shared_names : [],
   });
   return { owned: rows.filter((r) => r.is_owner).map(summary), shared: rows.filter((r) => !r.is_owner).map(summary) };
 }
@@ -114,12 +118,20 @@ export class ShareInputError extends Error {}
 export async function shareDocument(userId: string, id: string, targetId: string) {
   const { row } = await authorize(userId, id, "share");
   if (targetId === row.owner_id) throw new ShareInputError("The owner already has access.");
-  const target = (await db()`SELECT id FROM users WHERE id = ${targetId}`) as { id: string }[];
+  const target = (await db()`SELECT id, name FROM users WHERE id = ${targetId}`) as { id: string; name: string }[];
   if (!target[0]) throw new ShareInputError("That user doesn't exist.");
-  await db()`INSERT INTO shares (document_id, user_id) VALUES (${id}, ${targetId}) ON CONFLICT DO NOTHING`;
+  const inserted = (await db()`
+    INSERT INTO shares (document_id, user_id) VALUES (${id}, ${targetId}) ON CONFLICT DO NOTHING RETURNING user_id`) as unknown[];
+  if (inserted.length === 0) throw new ShareInputError(`Already shared with ${target[0].name}.`);
+  return { name: target[0].name };
 }
 
 export async function unshareDocument(userId: string, id: string, targetId: string) {
   await authorize(userId, id, "share");
-  await db()`DELETE FROM shares WHERE document_id = ${id} AND user_id = ${targetId}`;
+  const removed = (await db()`
+    DELETE FROM shares s USING users u
+     WHERE s.document_id = ${id} AND s.user_id = ${targetId} AND u.id = s.user_id
+     RETURNING u.name`) as { name: string }[];
+  if (removed.length === 0) throw new ShareInputError("That user doesn't have access.");
+  return { name: removed[0].name };
 }

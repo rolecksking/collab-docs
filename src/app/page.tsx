@@ -85,6 +85,9 @@ function DocList({ title, docs, empty, shared }: { title: string; docs?: DocSumm
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-slate-900">{d.title}</span>
                   {shared && <span className="text-sm text-slate-500">Owned by {d.ownerName}</span>}
+                  {!shared && d.sharedWith.length > 0 && (
+                    <span className="text-sm text-indigo-600">Shared with {d.sharedWith.join(", ")}</span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm text-slate-400" title={new Date(d.updatedAt).toLocaleString()}>
                   Edited {timeAgo(d.updatedAt)}
