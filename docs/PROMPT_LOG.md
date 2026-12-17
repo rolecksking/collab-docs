@@ -231,3 +231,15 @@ Times are Lagos time. **T+0 = 09:55.** Where a pasted document was part of a pro
   - The dev overlay showed a hydration warning (`caret-color` on the file input). Proved it appears **only when Playwright takes a screenshot** (0 errors without one, 1 with), so it's a test-tool artifact, not an app bug. No app change.
   - On review I moved the upload constants to a dependency-free module, so the Markdown parser isn't shipped to the browser.
 - **Ready at 10:50 (T+55)**, against the plan's T+170.
+
+### 10. 10:50–10:57 (T+55–62): .docx import (stretch), per prompt 8
+
+- **Did:**
+  - Checked mammoth first: its `convertToMarkdown` is **deprecated** (README) and would drop underline, so I rejected reusing the Markdown importer.
+  - Used mammoth `convertToHtml` (with `u => u` so underline is kept), then wrote `lib/docx.ts` to walk that HTML into Tiptap JSON with a DOM-free parser.
+  - Generated a real .docx test file (`samples/quarterly-report.docx`).
+  - 3 unit tests (the real file; fake/corrupt file rejected; nested lists, links, line breaks, entities). 3 smoke checks.
+  - Updated the UI label to ".txt, .md, .docx · max 1 MB".
+- **Tested (live):** 37/37 API checks; browser import of the .docx (title from H1, H2, bold, italic, **underline**, both lists); the .md/.txt, sharing and editor regressions pass; 24/24 unit tests; production build passes.
+- **Went wrong:** the live screenshot showed the **Share button overflowing the panel** (the dropdown wouldn't shrink). Fixed with `min-w-0`, checked by measuring the button's position against the panel.
+- **Not kept from .docx:** images, table layout (rows become text lines), fonts and colours.

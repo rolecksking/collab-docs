@@ -80,7 +80,7 @@ export function SharePanel({ docId, ownerId, initial }: { docId: string; ownerId
             value={selected}
             onChange={(e) => setPick(e.target.value)}
             disabled={busy}
-            className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
           >
             {available.map((u) => (
               <option key={u.id} value={u.id}>
